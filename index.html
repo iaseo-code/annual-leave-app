@@ -134,7 +134,7 @@
             <input type="date" id="globalBaseDate" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-        <div id="alertWidgetBody" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div id="alertWidgetBody" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[460px] overflow-y-auto pr-1">
           <!-- JS 렌더링 -->
         </div>
       </section>
@@ -1350,6 +1350,7 @@
             const dday = diffDays(baseDate, calc.annual.start1);
             alerts.push({
               workerId: w.id, name: w.name, meta,
+              group: 'annual', step: '1',
               type: '1년 이상', label: `${calc.annual.year}년 1차 촉진`,
               dateStr: `${formatDate(calc.annual.start1)} ~ ${formatDate(calc.annual.end1)}`,
               dday, remain: calc.annual.remain,
@@ -1358,6 +1359,7 @@
             const dday = diffDays(baseDate, calc.annual.end2);
             alerts.push({
               workerId: w.id, name: w.name, meta,
+              group: 'annual', step: '2',
               type: '1년 이상', label: `${calc.annual.year}년 2차 통보`,
               dateStr: `~ ${formatDate(calc.annual.end2)}`,
               dday, remain: calc.annual.remain,
@@ -1370,6 +1372,7 @@
               const dday = diffDays(baseDate, calc.g1.start1);
               alerts.push({
                 workerId: w.id, name: w.name, meta,
+                group: 'g1', step: '1',
                 type: '1년 미만', label: '초기분(1~9월) 1차 촉진',
                 dateStr: `${formatDate(calc.g1.start1)} ~ ${formatDate(calc.g1.end1)}`,
                 dday, remain: calc.g1.remain,
@@ -1378,6 +1381,7 @@
               const dday = diffDays(baseDate, calc.g1.end2);
               alerts.push({
                 workerId: w.id, name: w.name, meta,
+                group: 'g1', step: '2',
                 type: '1년 미만', label: '초기분(1~9월) 2차 통보',
                 dateStr: `~ ${formatDate(calc.g1.end2)}`,
                 dday, remain: calc.g1.remain,
@@ -1389,6 +1393,7 @@
               const dday = diffDays(baseDate, calc.g2.start1);
               alerts.push({
                 workerId: w.id, name: w.name, meta,
+                group: 'g2', step: '1',
                 type: '1년 미만', label: '추가분(10~11월) 1차 촉진',
                 dateStr: `${formatDate(calc.g2.start1)} ~ ${formatDate(calc.g2.end1)}`,
                 dday, remain: calc.g2.remain,
@@ -1397,6 +1402,7 @@
               const dday = diffDays(baseDate, calc.g2.end2);
               alerts.push({
                 workerId: w.id, name: w.name, meta,
+                group: 'g2', step: '2',
                 type: '1년 미만', label: '추가분(10~11월) 2차 통보',
                 dateStr: `~ ${formatDate(calc.g2.end2)}`,
                 dday, remain: calc.g2.remain,
@@ -1414,7 +1420,7 @@
         return;
       }
 
-      container.innerHTML = alerts.slice(0, 6).map(a => {
+      container.innerHTML = alerts.map(a => {
         const ddayLabel = a.dday === 0 ? 'D-Day' : (a.dday > 0 ? `D-${a.dday}` : `기한 경과 D+${Math.abs(a.dday)}`);
         const ddayCls = a.dday <= 0
           ? 'bg-rose-100 text-rose-700 border-rose-200'
@@ -1433,9 +1439,45 @@
               <span class="font-semibold text-slate-700">${a.label}</span>
               <span class="tabular-nums text-[11px] text-slate-500">${a.dateStr}</span>
             </div>
+            <div class="flex items-center gap-1.5 pt-1.5">
+              <button type="button" data-alert-done="${a.workerId}" data-group="${a.group}" data-step="${a.step}" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors">
+                ✓ ${a.step}차 완료
+              </button>
+              <button type="button" data-alert-exempt="${a.workerId}" data-group="${a.group}" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">
+                촉진 불필요
+              </button>
+            </div>
           </div>
         `;
       }).join('');
+
+      container.querySelectorAll('[data-alert-done]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const w = state.workers.find(x => x.id === btn.dataset.alertDone);
+          if (!w) return;
+          const g = btn.dataset.group;
+          const s = btn.dataset.step;
+          w.promo[`${g}Done${s}`] = true;
+          w.promo[`${g}Done${s}Date`] = formatDate(new Date());
+          saveState();
+          renderAll();
+          showToast(`${w.name}님 ${s}차 통보 완료 처리되었습니다.`);
+        });
+      });
+
+      container.querySelectorAll('[data-alert-exempt]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const w = state.workers.find(x => x.id === btn.dataset.alertExempt);
+          if (!w) return;
+          const g = btn.dataset.group;
+          w.promo[`${g}ExemptCheck`] = true;
+          saveState();
+          renderAll();
+          showToast(`${w.name}님 촉진 불필요(면제) 처리되었습니다.`);
+        });
+      });
 
       container.querySelectorAll('[data-alert-worker]').forEach(card => {
         card.addEventListener('click', () => {
