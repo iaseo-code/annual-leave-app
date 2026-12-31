@@ -50,13 +50,30 @@
         box-shadow: none !important;
         border: none !important;
       }
-      .no-print {
-        display: none !important;
+      #printArea table tr {
+        height: 0.7cm !important;
       }
-      @page {
-        size: A4;
-        margin: 0;
-      }
+      #printArea table th,
+      #printArea table td {
+        height: 0.7cm !important;
+        padding: 0 6px !important;
+    /* 미리보기에서도 모든 표 행 높이 0.7cm 고정 및 표 단락 앞/뒤 공백 제거 */
+    #printArea table {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+    }
+    #printArea table tr,
+    #printArea table th,
+    #printArea table td {
+      height: 0.7cm;
+      padding: 0 8px;
+      vertical-align: middle;
+    }
+    #printArea table p,
+    #printArea table div,
+    #printArea table span {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
     }
   </style>
 </head>
@@ -123,7 +140,7 @@
 
       <!-- D-Day 할 일 알림 대시보드 -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div class="flex items-center space-x-2">
             <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
             <h2 class="text-sm sm:text-base font-bold text-slate-900">다가오는 촉진 알림 (D-Day 할 일)</h2>
@@ -132,6 +149,24 @@
           <div class="flex items-center space-x-2 text-xs text-slate-500">
             <label for="globalBaseDate" class="font-semibold">기준일:</label>
             <input type="date" id="globalBaseDate" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <!-- 알림 복수 선택 및 일괄 처리 바 -->
+        <div id="alertBulkBar" class="hidden flex flex-wrap items-center justify-between gap-2 mb-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="alertSelectAll" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span>전체 선택</span>
+            </label>
+            <span id="alertSelectedCount" class="text-[11px] font-semibold text-indigo-600">0건 선택됨</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnAlertBulkDone" disabled class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-[11px] font-semibold transition-colors">
+              ✓ 선택 완료 처리
+            </button>
+            <button type="button" id="btnAlertBulkExempt" disabled class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-[11px] font-semibold transition-colors">
+              선택 촉진 불필요
+            </button>
           </div>
         </div>
         <div id="alertWidgetBody" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[460px] overflow-y-auto pr-1">
@@ -680,6 +715,9 @@
             <option value="g2">추가 발생분 (10~11개월차)</option>
             <option value="all">전체 (1~11개월차)</option>
           </select>
+          <button id="btnDownloadWordDoc" type="button" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+            워드(.doc) 다운로드
+          </button>
           <button id="btnPrintDoc" type="button" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
             인쇄 / PDF 저장
           </button>
@@ -693,6 +731,24 @@
 
       <div class="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-8">
         <div id="printArea" class="bg-white max-w-[210mm] mx-auto p-8 sm:p-12 shadow-sm border border-slate-200 text-slate-900 text-sm leading-relaxed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 커스텀 확인 모달 ================= -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="p-5 space-y-2.5">
+        <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">처리 확인</h3>
+        <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">선택한 항목을 처리하시겠습니까?</p>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" id="btnConfirmCancel" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors">
+          취소
+        </button>
+        <button type="button" id="btnConfirmOk" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
+          확인
+        </button>
       </div>
     </div>
   </div>
@@ -905,6 +961,18 @@
       };
     }
 
+    // ---------- localStorage 불러오기 ----------
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        console.error('localStorage 불러오기 실패:', e);
+        return createInitialState();
+      }
+    }
+
     let state = loadLocalState();
     let currentFilter = 'all';
     let currentDocTab = 'notice1';
@@ -915,15 +983,45 @@
     let newRankValue = state.ranks[0] || '';
     let bulkParsedRows = [];
     let autoSyncTimer = null;
+    let selectedAlertKeys = new Set(); // 복수 선택된 알림 키 ("workerId|group|step")
+    let pendingConfirmAction = null;   // 확인 모달 콜백
+    let currentAlertList = [];         // 현재 표시 중인 알림 목록 캐시
 
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createInitialState();
-        return normalizeState(JSON.parse(raw));
-      } catch {
-        return createInitialState();
-      }
+    // 커스텀 확인 모달 열기 (alert/confirm 대체)
+    function openConfirmModal(title, message, onConfirm, okLabel = '확인', okColor = 'bg-indigo-600 hover:bg-indigo-700') {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      const okBtn = document.getElementById('btnConfirmOk');
+      okBtn.textContent = okLabel;
+      okBtn.className = `px-3.5 py-2 rounded-xl ${okColor} text-white text-xs font-bold shadow-sm transition-colors`;
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingConfirmAction = null;
+    }
+
+    // 알림 선택 상태 UI 갱신
+    function updateAlertBulkBarUI() {
+      const bar = document.getElementById('alertBulkBar');
+      const selectAll = document.getElementById('alertSelectAll');
+      const countEl = document.getElementById('alertSelectedCount');
+      const btnDone = document.getElementById('btnAlertBulkDone');
+      const btnExempt = document.getElementById('btnAlertBulkExempt');
+      if (!bar) return;
+
+      bar.classList.toggle('hidden', currentAlertList.length === 0);
+      const validKeys = new Set(currentAlertList.map(a => `${a.workerId}|${a.group}|${a.step}`));
+      selectedAlertKeys.forEach(k => { if (!validKeys.has(k)) selectedAlertKeys.delete(k); });
+
+      const selCount = selectedAlertKeys.size;
+      countEl.textContent = `${selCount}건 선택됨`;
+      btnDone.disabled = selCount === 0;
+      btnExempt.disabled = selCount === 0;
+      selectAll.checked = currentAlertList.length > 0 && selCount === currentAlertList.length;
+      selectAll.indeterminate = selCount > 0 && selCount < currentAlertList.length;
     }
 
     function saveState({ skipSync = false } = {}) {
@@ -1413,7 +1511,9 @@
       });
 
       alerts.sort((a, b) => a.dday - b.dday);
+      currentAlertList = alerts;
       badge.textContent = `${alerts.length}건`;
+      updateAlertBulkBarUI();
 
       if (alerts.length === 0) {
         container.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">현재 예정된 연차 촉진 할 일이 없습니다.</div>`;
@@ -1421,35 +1521,57 @@
       }
 
       container.innerHTML = alerts.map(a => {
+        const key = `${a.workerId}|${a.group}|${a.step}`;
+        const isChecked = selectedAlertKeys.has(key);
         const ddayLabel = a.dday === 0 ? 'D-Day' : (a.dday > 0 ? `D-${a.dday}` : `기한 경과 D+${Math.abs(a.dday)}`);
         const ddayCls = a.dday <= 0
           ? 'bg-rose-100 text-rose-700 border-rose-200'
           : (a.dday <= 14 ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200');
         return `
-          <div data-alert-worker="${a.workerId}" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-indigo-300 hover:shadow-sm transition-all cursor-pointer flex flex-col gap-1.5">
+          <div data-alert-worker="${a.workerId}" class="p-3.5 rounded-xl border ${isChecked ? 'border-indigo-400 bg-indigo-50/40 ring-1 ring-indigo-300' : 'border-slate-200 bg-slate-50/70'} hover:bg-white hover:border-indigo-300 hover:shadow-sm transition-all cursor-pointer flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
+                <input type="checkbox" data-alert-check="${key}" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0 cursor-pointer" />
                 <span class="font-bold text-sm text-slate-900 truncate">${a.name}</span>
                 <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 shrink-0">${a.type}</span>
               </div>
               <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${ddayCls}">${ddayLabel}</span>
             </div>
-            <div class="text-[11px] text-slate-500 truncate">${a.meta}</div>
+            <div class="text-[11px] text-slate-500 truncate pl-5">${a.meta}</div>
             <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/70 mt-0.5">
               <span class="font-semibold text-slate-700">${a.label}</span>
               <span class="tabular-nums text-[11px] text-slate-500">${a.dateStr}</span>
             </div>
             <div class="flex items-center gap-1.5 pt-1.5">
-              <button type="button" data-alert-done="${a.workerId}" data-group="${a.group}" data-step="${a.step}" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors">
+              <button type="button" data-alert-done="${a.workerId}" data-group="${a.group}" data-step="${a.step}" data-label="${a.label}" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors">
                 ✓ ${a.step}차 완료
               </button>
-              <button type="button" data-alert-exempt="${a.workerId}" data-group="${a.group}" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">
+              <button type="button" data-alert-exempt="${a.workerId}" data-group="${a.group}" data-label="${a.label}" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">
                 촉진 불필요
               </button>
             </div>
           </div>
         `;
       }).join('');
+
+      container.querySelectorAll('[data-alert-check]').forEach(chk => {
+        chk.addEventListener('click', (e) => e.stopPropagation());
+        chk.addEventListener('change', () => {
+          const key = chk.dataset.alertCheck;
+          if (chk.checked) selectedAlertKeys.add(key);
+          else selectedAlertKeys.delete(key);
+          updateAlertBulkBarUI();
+          const card = chk.closest('[data-alert-worker]');
+          if (card) {
+            card.classList.toggle('border-indigo-400', chk.checked);
+            card.classList.toggle('bg-indigo-50/40', chk.checked);
+            card.classList.toggle('ring-1', chk.checked);
+            card.classList.toggle('ring-indigo-300', chk.checked);
+            card.classList.toggle('border-slate-200', !chk.checked);
+            card.classList.toggle('bg-slate-50/70', !chk.checked);
+          }
+        });
+      });
 
       container.querySelectorAll('[data-alert-done]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1458,11 +1580,42 @@
           if (!w) return;
           const g = btn.dataset.group;
           const s = btn.dataset.step;
-          w.promo[`${g}Done${s}`] = true;
-          w.promo[`${g}Done${s}Date`] = formatDate(new Date());
-          saveState();
-          renderAll();
-          showToast(`${w.name}님 ${s}차 통보 완료 처리되었습니다.`);
+          openConfirmModal(
+            '통보 완료 확인',
+            `${w.name}님의 [${btn.dataset.label}] 항목을\n완료 처리하시겠습니까?`,
+            () => {
+              w.promo[`${g}Done${s}`] = true;
+              w.promo[`${g}Done${s}Date`] = formatDate(new Date());
+              selectedAlertKeys.delete(`${w.id}|${g}|${s}`);
+              saveState();
+              renderAll();
+              showToast(`${w.name}님 ${s}차 통보 완료 처리되었습니다.`);
+            },
+            '완료 처리',
+            'bg-indigo-600 hover:bg-indigo-700'
+          );
+        });
+      });
+
+      container.querySelectorAll('[data-alert-exempt]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const w = state.workers.find(x => x.id === btn.dataset.alertExempt);
+          if (!w) return;
+          const g = btn.dataset.group;
+          openConfirmModal(
+            '촉진 불필요 처리 확인',
+            `${w.name}님의 [${btn.dataset.label}] 항목을\n촉진 불필요(면제) 처리하시겠습니까?`,
+            () => {
+              w.promo[`${g}ExemptCheck`] = true;
+              currentAlertList.filter(a => a.workerId === w.id && a.group === g).forEach(a => selectedAlertKeys.delete(`${a.workerId}|${a.group}|${a.step}`));
+              saveState();
+              renderAll();
+              showToast(`${w.name}님 촉진 불필요(면제) 처리되었습니다.`);
+            },
+            '촉진 불필요',
+            'bg-emerald-600 hover:bg-emerald-700'
+          );
         });
       });
 
@@ -1905,37 +2058,35 @@
             <h1 class="text-2xl font-bold tracking-tight">연차 유급휴가 사용 촉진 통보서 (1차)</h1>
             <p class="text-xs text-slate-600 mt-1">${lawRef1}에 따른 미사용 휴가 사용시기 지정 촉구</p>
           </div>
-          <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
-              <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">소속 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${teamPartRank}</td>
+          <table class="w-full border-collapse border border-slate-400 text-xs" style="margin:0;">
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100 w-28" style="height:0.7cm;">성 명</th>
+              <td class="border border-slate-400 font-semibold" style="height:0.7cm;">${worker.name}</td>
+              <th class="border border-slate-400 bg-slate-100 w-28" style="height:0.7cm;">소속 / 직급</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${teamPartRank}</td>
             </tr>
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">입 사 일</th>
-              <td class="border border-slate-400 p-2.5">${worker.hireDate}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">사용 만료일</th>
-              <td class="border border-slate-400 p-2.5">${expiryStr}</td>
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">입 사 일</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${worker.hireDate}</td>
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">사용 만료일</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${expiryStr}</td>
             </tr>
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
-              <td class="border border-slate-400 p-2.5">${targetLabel}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">미사용 일수</th>
-              <td class="border border-slate-400 p-2.5 font-bold text-indigo-700">${fmtDays(remain)}</td>
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">대상 구분</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${targetLabel}</td>
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">미사용 일수</th>
+              <td class="border border-slate-400 font-bold text-indigo-700" style="height:0.7cm;">${fmtDays(remain)}</td>
             </tr>
           </table>
           <div class="space-y-4 text-sm leading-7 mb-10">
-            <p>1. 귀하의 노고에 감사드리며, 근로기준법 제60조 및 ${lawRef1}에 의거하여 귀하의 미사용 연차 유급휴가 일수를 위와 같이 안내합니다.</p>
-            <p>2. 귀하께서는 본 통보서를 수령한 날로부터 <strong>10일 이내(${deadline1}까지)</strong>에 잔여 연차 <strong>${fmtDays(remain)}</strong>의 사용 시기를 지정하여 별첨 「연차 유급휴가 사용계획서」를 제출하여 주시기 바랍니다.</p>
-            <p>3. 만약 기한 내 사용 시기를 지정하여 통보하지 않을 경우, 관련 법령에 따라 회사가 임의로 사용 시기를 지정하여 통보하게 되며, 이후에도 미사용 시 금전적 보상 의무가 면제됨을 알려드립니다.</p>
+            <p style="margin: 12pt 0; line-height: 1.8;">1. 귀하의 노고에 감사드리며, 근로기준법 제60조 및 ${lawRef1}에 의거하여 귀하의 미사용 연차 유급휴가 일수를 위와 같이 안내합니다.</p>
+            <p style="margin: 12pt 0; line-height: 1.8;">2. 귀하께서는 본 통보서를 수령한 날로부터 <strong>10일 이내(${deadline1}까지)</strong>에 잔여 연차 <strong>${fmtDays(remain)}</strong>의 사용 시기를 지정하여 별첨 「연차 유급휴가 사용계획서」를 제출하여 주시기 바랍니다.</p>
+            <p style="margin: 12pt 0; line-height: 1.8;">3. 만약 기한 내 사용 시기를 지정하여 통보하지 않을 경우, 관련 법령에 따라 회사가 임의로 사용 시기를 지정하여 통보하게 되며, 이후에도 미사용 시 금전적 보상 의무가 면제됨을 알려드립니다.</p>
           </div>
-          <div class="text-right space-y-6 mt-12">
-            <p class="font-semibold">통보일자: ${todayStr}</p>
-            <p class="text-base font-bold">주식회사 ○○○ 대표이사 (직인)</p>
-            <div class="pt-6 border-t border-slate-300 text-left text-xs text-slate-600">
-              위 통보서를 정히 수령하였습니다. &nbsp;&nbsp;&nbsp;&nbsp; 수령인: ${worker.name} (서명/인) &nbsp;&nbsp;&nbsp;&nbsp; 수령일: 202&nbsp;&nbsp;년 &nbsp;&nbsp;월 &nbsp;&nbsp;일
-            </div>
+          <div style="height:28pt;">&nbsp;</div>
+          <div class="text-center space-y-5 mt-14 pt-4">
+            <p class="text-base font-semibold" style="font-size:12pt; text-align:center; margin:0 0 12pt 0;">통보일자: ${todayStr}</p>
+            <p class="text-xl font-bold tracking-wide" style="font-size:14pt; font-weight:bold; text-align:center; margin:0;">주식회사 비바웨이브 대표이사 (직인)</p>
           </div>
         `;
       } else if (currentDocTab === 'notice2') {
@@ -1944,47 +2095,45 @@
             <h1 class="text-2xl font-bold tracking-tight">미사용 연차 유급휴가 사용시기 지정 통보서 (2차)</h1>
             <p class="text-xs text-slate-600 mt-1">${lawRef2}에 따른 회사의 사용시기 지정 통보</p>
           </div>
-          <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
-              <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">소속 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${teamPartRank}</td>
+          <table class="w-full border-collapse border border-slate-400 text-xs" style="margin:0;">
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100 w-28" style="height:0.7cm;">성 명</th>
+              <td class="border border-slate-400 font-semibold" style="height:0.7cm;">${worker.name}</td>
+              <th class="border border-slate-400 bg-slate-100 w-28" style="height:0.7cm;">소속 / 직급</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${teamPartRank}</td>
             </tr>
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
-              <td class="border border-slate-400 p-2.5">${targetLabel}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">지정 대상 일수</th>
-              <td class="border border-slate-400 p-2.5 font-bold text-indigo-700">${fmtDays(remain)}</td>
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">대상 구분</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${targetLabel}</td>
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">지정 대상 일수</th>
+              <td class="border border-slate-400 font-bold text-indigo-700" style="height:0.7cm;">${fmtDays(remain)}</td>
             </tr>
           </table>
-          <p class="text-sm leading-7 mb-4">1차 사용 촉진 통보에도 불구하고 지정 기한 내 사용 시기를 통보하지 않아, ${lawRef2}에 따라 회사가 귀하의 잔여 연차 사용 시기를 아래와 같이 지정하여 서면 통보합니다. (통보 기한: ${deadline2}까지)</p>
-          <table class="w-full border-collapse border border-slate-400 text-xs mb-8">
+          <p class="text-sm leading-7" style="margin:8pt 0;">1차 사용 촉진 통보에도 불구하고 지정 기한 내 사용 시기를 통보하지 않아, ${lawRef2}에 따라 회사가 귀하의 잔여 연차 사용 시기를 아래와 같이 지정하여 서면 통보합니다. (통보 기한: ${deadline2}까지)</p>
+          <table class="w-full border-collapse border border-slate-400 text-xs" style="margin:0;">
             <thead>
-              <tr class="bg-slate-100">
-                <th class="border border-slate-400 p-2 w-16">번호</th>
-                <th class="border border-slate-400 p-2">회사 지정 연차 사용일</th>
-                <th class="border border-slate-400 p-2 w-24">일수</th>
-                <th class="border border-slate-400 p-2">비고</th>
+              <tr class="bg-slate-100" style="height:0.7cm;">
+                <th class="border border-slate-400 w-16" style="height:0.7cm;">번호</th>
+                <th class="border border-slate-400" style="height:0.7cm;">회사 지정 연차 사용일</th>
+                <th class="border border-slate-400 w-24" style="height:0.7cm;">일수</th>
+                <th class="border border-slate-400" style="height:0.7cm;">비고</th>
               </tr>
             </thead>
             <tbody>
               ${Array.from({ length: Math.max(1, Math.min(15, Math.ceil(remain))) }).map((_, i) => `
-                <tr>
-                  <td class="border border-slate-400 p-2.5 text-center">${i + 1}</td>
-                  <td class="border border-slate-400 p-2.5 text-slate-400">202&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일</td>
-                  <td class="border border-slate-400 p-2.5 text-center">1일</td>
-                  <td class="border border-slate-400 p-2.5"></td>
+                <tr style="height:0.7cm;">
+                  <td class="border border-slate-400 text-center" style="height:0.7cm;">${i + 1}</td>
+                  <td class="border border-slate-400 text-slate-400" style="height:0.7cm;">202&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일</td>
+                  <td class="border border-slate-400 text-center" style="height:0.7cm;">1일</td>
+                  <td class="border border-slate-400" style="height:0.7cm;"></td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
-          <div class="text-right space-y-6 mt-10">
-            <p class="font-semibold">통보일자: ${todayStr}</p>
-            <p class="text-base font-bold">주식회사 ○○○ 대표이사 (직인)</p>
-            <div class="pt-6 border-t border-slate-300 text-left text-xs text-slate-600">
-              위 통보서를 정히 수령하였습니다. &nbsp;&nbsp;&nbsp;&nbsp; 수령인: ${worker.name} (서명/인) &nbsp;&nbsp;&nbsp;&nbsp; 수령일: 202&nbsp;&nbsp;년 &nbsp;&nbsp;월 &nbsp;&nbsp;일
-            </div>
+          <div style="height:28pt;">&nbsp;</div>
+          <div class="text-center space-y-5 mt-14 pt-4">
+            <p class="text-base font-semibold" style="font-size:12pt; text-align:center; margin:0 0 12pt 0;">통보일자: ${todayStr}</p>
+            <p class="text-xl font-bold tracking-wide" style="font-size:14pt; font-weight:bold; text-align:center; margin:0;">주식회사 비바웨이브 대표이사 (직인)</p>
           </div>
         `;
       } else {
@@ -1993,44 +2142,45 @@
             <h1 class="text-2xl font-bold tracking-tight">연차 유급휴가 사용계획서</h1>
             <p class="text-xs text-slate-600 mt-1">근로자 제출용 · 미사용 휴가 사용 시기 지정 (${targetLabel})</p>
           </div>
-          <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
-              <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">소속 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${teamPartRank}</td>
+          <table class="w-full border-collapse border border-slate-400 text-xs" style="margin:0;">
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100 w-28" style="height:0.7cm;">성 명</th>
+              <td class="border border-slate-400 font-semibold" style="height:0.7cm;">${worker.name}</td>
+              <th class="border border-slate-400 bg-slate-100 w-28" style="height:0.7cm;">소속 / 직급</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${teamPartRank}</td>
             </tr>
-            <tr>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
-              <td class="border border-slate-400 p-2.5">${targetLabel}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">잔여(계획) 일수</th>
-              <td class="border border-slate-400 p-2.5 font-bold text-indigo-700">${fmtDays(remain)}</td>
+            <tr style="height:0.7cm;">
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">대상 구분</th>
+              <td class="border border-slate-400" style="height:0.7cm;">${targetLabel}</td>
+              <th class="border border-slate-400 bg-slate-100" style="height:0.7cm;">잔여(계획) 일수</th>
+              <td class="border border-slate-400 font-bold text-indigo-700" style="height:0.7cm;">${fmtDays(remain)}</td>
             </tr>
           </table>
-          <table class="w-full border-collapse border border-slate-400 text-xs mb-8">
+          <div class="h-6" style="height:16pt;">&nbsp;</div>
+          <table class="w-full border-collapse border border-slate-400 text-xs" style="margin:0;">
             <thead>
-              <tr class="bg-slate-100">
-                <th class="border border-slate-400 p-2 w-14">번호</th>
-                <th class="border border-slate-400 p-2 w-40">사용 계획일</th>
-                <th class="border border-slate-400 p-2 w-24">일수</th>
-                <th class="border border-slate-400 p-2">사유 / 비고</th>
+              <tr class="bg-slate-100" style="height:0.7cm;">
+                <th class="border border-slate-400 w-14" style="height:0.7cm;">번호</th>
+                <th class="border border-slate-400 w-40" style="height:0.7cm;">사용 계획일</th>
+                <th class="border border-slate-400 w-24" style="height:0.7cm;">일수</th>
+                <th class="border border-slate-400" style="height:0.7cm;">사유 / 비고</th>
               </tr>
             </thead>
             <tbody>
               ${Array.from({ length: Math.max(1, Math.min(15, Math.ceil(remain))) }).map((_, i) => `
-                <tr>
-                  <td class="border border-slate-400 p-2 text-center">${i + 1}</td>
-                  <td class="border border-slate-400 p-1"><input type="date" class="w-full p-1 text-xs focus:outline-none" /></td>
-                  <td class="border border-slate-400 p-1"><input type="text" value="1일" class="w-full p-1 text-center text-xs focus:outline-none" /></td>
-                  <td class="border border-slate-400 p-1"><input type="text" placeholder="개인사유 등" class="w-full p-1 text-xs focus:outline-none" /></td>
+                <tr style="height:0.7cm;">
+                  <td class="border border-slate-400 text-center" style="height:0.7cm;">${i + 1}</td>
+                  <td class="border border-slate-400" style="height:0.7cm;"><input type="date" class="w-full p-0 text-xs focus:outline-none" /></td>
+                  <td class="border border-slate-400" style="height:0.7cm;"><input type="text" value="1일" class="w-full p-0 text-center text-xs focus:outline-none" /></td>
+                  <td class="border border-slate-400" style="height:0.7cm;"><input type="text" placeholder="개인사유 등" class="w-full p-0 text-xs focus:outline-none" /></td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
-          <div class="text-right space-y-6 mt-10">
-            <p class="text-sm">위와 같이 연차 유급휴가 사용 계획을 제출합니다.</p>
-            <p class="font-semibold">작성일자: ${todayStr}</p>
-            <p class="text-base font-bold">제출인: ${worker.name} &nbsp;(서명/인)</p>
+          <div style="height:28pt;">&nbsp;</div>
+          <div class="text-center space-y-5 mt-14 pt-4">
+            <p class="text-base font-semibold" style="font-size:12pt; text-align:center; margin:0 0 12pt 0;">작성일자: ${todayStr}</p>
+            <p class="text-xl font-bold tracking-wide" style="font-size:14pt; font-weight:bold; text-align:center; margin:0;">작성자: ${worker.name} &nbsp;&nbsp;(서명)</p>
           </div>
         `;
       }
@@ -2327,58 +2477,100 @@ ${calc.annual.year}년 부여: ${fmtDays(calc.annual.granted)} / 사용: ${fmtDa
       localStorage.setItem(AUTO_SYNC_KEY, String(e.target.checked));
       showToast(e.target.checked ? '자동 동기화가 켜졌습니다.' : '자동 동기화가 꺼졌습니다.');
     });
-    document.getElementById('btnSyncPull').addEventListener('click', () => pullFromGoogleSheet({ silent: false }));
-    document.getElementById('btnSyncPush').addEventListener('click', () => pushToGoogleSheet({ silent: false }));
-    document.getElementById('btnDisconnectGas').addEventListener('click', () => {
-      localStorage.removeItem(GAS_URL_KEY);
-      localStorage.removeItem(AUTO_SYNC_KEY);
-      document.getElementById('gasUrlInput').value = '';
-      document.getElementById('autoSyncToggle').checked = false;
-      setSyncStatus('idle', '연결 안 됨', '-');
-      showToast('구글 시트 연결이 해제되었습니다.');
-    });
+    // ---------- 서면 양식 워드(.doc) 다운로드 ----------
+    function downloadWordDoc() {
+      const worker = state.workers.find(w => w.id === state.selectedWorkerId);
+      const printArea = document.getElementById('printArea');
+      if (!worker || !printArea) return;
 
-    // 일괄 등록 모달 이벤트
-    document.getElementById('btnOpenBulkModal').addEventListener('click', () => {
-      document.getElementById('bulkModal').classList.remove('hidden');
-      renderBulkPreview();
-    });
-    document.getElementById('btnCloseBulkModal').addEventListener('click', () => document.getElementById('bulkModal').classList.add('hidden'));
-    document.getElementById('btnCancelBulk').addEventListener('click', () => document.getElementById('bulkModal').classList.add('hidden'));
-    document.getElementById('btnDownloadBulkTemplate').addEventListener('click', downloadCsvTemplate);
-    document.getElementById('btnParseBulk').addEventListener('click', renderBulkPreview);
-    document.getElementById('bulkPasteArea').addEventListener('input', renderBulkPreview);
-    document.getElementById('inputBulkCsvFile').addEventListener('change', (e) => {
-      const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById('bulkPasteArea').value = reader.result.replace(/^\uFEFF/, '');
-        renderBulkPreview();
-        e.target.value = '';
+      const docTitleMap = {
+        notice1: '1차_연차촉진_통보서',
+        notice2: '2차_연차촉진_통보서',
+        plan: '연차_사용계획서',
       };
-      reader.readAsText(file, 'utf-8');
-    });
-    document.getElementById('btnConfirmBulk').addEventListener('click', () => {
-      const validRows = bulkParsedRows.filter(r => r.valid);
-      if (validRows.length === 0) { showToast('등록할 유효한 데이터가 없습니다.'); return; }
-      validRows.forEach((r, idx) => {
-        if (r.team && !state.teams.includes(r.team)) state.teams.push(r.team);
-        if (r.part && !state.parts.includes(r.part)) state.parts.push(r.part);
-        if (r.rank && !state.ranks.includes(r.rank)) state.ranks.push(r.rank);
-        state.workers.unshift({
-          id: `w_${Date.now()}_${idx}`,
-          name: r.name, team: r.team, part: r.part, rank: r.rank,
-          hireDate: r.hireDate, status: r.status,
-          resignDate: r.resignDate, leaveStart: r.leaveStart, leaveEnd: r.leaveEnd, leaveDeemed: r.leaveDeemed,
-          usageRecords: {}, annualLeave: { granted: 15, used: 0 },
-          promo: { g1Done1: false, g1Done1Date: '', g1Done2: false, g1Done2Date: '', g1ExemptCheck: false, g2Done1: false, g2Done1Date: '', g2Done2: false, g2Done2Date: '', g2ExemptCheck: false, annualDone1: false, annualDone1Date: '', annualDone2: false, annualDone2Date: '', annualExemptCheck: false },
-        });
+      const docTitle = docTitleMap[currentDocTab] || '연차촉진_서면양식';
+      const filename = `${worker.name}_${docTitle}_${formatDate(new Date())}.doc`;
+
+      // input 요소를 Word에서 보기 좋은 밑줄/텍스트로 치환
+      const clone = printArea.cloneNode(true);
+      clone.querySelectorAll('input').forEach(inp => {
+        const span = document.createElement('span');
+        span.textContent = inp.value || (inp.type === 'date' ? '202  년   월   일' : '              ');
+        inp.replaceWith(span);
       });
-      document.getElementById('bulkPasteArea').value = '';
-      document.getElementById('bulkModal').classList.add('hidden');
-      saveState(); renderAll();
-      showToast(`${validRows.length}명의 근로자가 일괄 등록되었습니다.`);
-    });
+
+      const wordHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>${docTitle}</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body {
+      font-family: "Malgun Gothic", "맑은 고딕", sans-serif;
+      font-size: 10pt;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    h1 {
+      font-size: 17pt;
+      text-align: center;
+      margin: 0 0 4pt 0;
+      line-height: 1.3;
+    }
+    p {
+      margin: 8pt 0;
+      line-height: 1.65;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin: 0 !important;
+      font-size: 9pt;
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+    tr {
+      height: 0.7cm;
+      mso-height-source: userset;
+    }
+    th, td {
+      border: 1px solid #94a3b8;
+      height: 0.7cm;
+      padding: 0 6pt;
+      line-height: 1.2;
+      vertical-align: middle;
+      mso-line-height-rule: exactly;
+    }
+    th {
+      background-color: #f1f5f9;
+      font-weight: bold;
+      text-align: center;
+    }
+    table p, table div, table span {
+      margin: 0 !important;
+      mso-margin-top-alt: 0pt !important;
+      mso-margin-bottom-alt: 0pt !important;
+      padding: 0 !important;
+      line-height: 1.2 !important;
+    }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-left { text-align: left; }
+    .font-bold, .font-semibold { font-weight: bold; }
+  </style>
+</head>
+<body>
+  ${clone.innerHTML}
+</body>
+</html>`;
+
+      triggerDownload('\uFEFF' + wordHtml, filename, 'application/msword;charset=utf-8');
+      showToast('워드(.doc) 파일이 다운로드되었습니다.');
+    }
 
     // 서면 양식 모달 이벤트
     document.getElementById('btnOpenDocModal').addEventListener('click', () => {
@@ -2387,17 +2579,72 @@ ${calc.annual.year}년 부여: ${fmtDays(calc.annual.granted)} / 사용: ${fmtDa
     });
     document.getElementById('btnCloseDocModal').addEventListener('click', () => document.getElementById('docModal').classList.add('hidden'));
     document.getElementById('docGroupSelect').addEventListener('change', renderDocModal);
+    document.getElementById('btnDownloadWordDoc').addEventListener('click', downloadWordDoc);
     document.getElementById('btnPrintDoc').addEventListener('click', () => window.print());
-    document.querySelectorAll('.doc-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentDocTab = btn.dataset.docTab;
-        document.querySelectorAll('.doc-tab-btn').forEach(b => {
-          b.className = b === btn
-            ? 'doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
-            : 'doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
-        });
-        renderDocModal();
-      });
+
+    // 확인 모달 버튼 이벤트
+    document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+      closeConfirmModal();
+    });
+
+    // 알림 위젯 복수 선택 & 일괄 처리 이벤트
+    document.getElementById('alertSelectAll').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        currentAlertList.forEach(a => selectedAlertKeys.add(`${a.workerId}|${a.group}|${a.step}`));
+      } else {
+        selectedAlertKeys.clear();
+      }
+      renderAlertWidget();
+    });
+
+    document.getElementById('btnAlertBulkDone').addEventListener('click', () => {
+      if (selectedAlertKeys.size === 0) return;
+      const targets = currentAlertList.filter(a => selectedAlertKeys.has(`${a.workerId}|${a.group}|${a.step}`));
+      const names = [...new Set(targets.map(t => t.name))].join(', ');
+      openConfirmModal(
+        '일괄 완료 처리 확인',
+        `선택한 ${targets.length}건(${names})을\n일괄 통보 완료 처리하시겠습니까?`,
+        () => {
+          const today = formatDate(new Date());
+          targets.forEach(t => {
+            const w = state.workers.find(x => x.id === t.workerId);
+            if (!w) return;
+            w.promo[`${t.group}Done${t.step}`] = true;
+            w.promo[`${t.group}Done${t.step}Date`] = today;
+          });
+          selectedAlertKeys.clear();
+          saveState();
+          renderAll();
+          showToast(`${targets.length}건이 일괄 완료 처리되었습니다.`);
+        },
+        '일괄 완료 처리',
+        'bg-indigo-600 hover:bg-indigo-700'
+      );
+    });
+
+    document.getElementById('btnAlertBulkExempt').addEventListener('click', () => {
+      if (selectedAlertKeys.size === 0) return;
+      const targets = currentAlertList.filter(a => selectedAlertKeys.has(`${a.workerId}|${a.group}|${a.step}`));
+      const names = [...new Set(targets.map(t => t.name))].join(', ');
+      openConfirmModal(
+        '일괄 촉진 불필요 확인',
+        `선택한 ${targets.length}건(${names})을\n일괄 촉진 불필요(면제) 처리하시겠습니까?`,
+        () => {
+          targets.forEach(t => {
+            const w = state.workers.find(x => x.id === t.workerId);
+            if (!w) return;
+            w.promo[`${t.group}ExemptCheck`] = true;
+          });
+          selectedAlertKeys.clear();
+          saveState();
+          renderAll();
+          showToast(`${targets.length}건이 일괄 촉진 불필요 처리되었습니다.`);
+        },
+        '일괄 불필요 처리',
+        'bg-emerald-600 hover:bg-emerald-700'
+      );
     });
 
     // ---------- 초기화 ----------
