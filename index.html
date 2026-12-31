@@ -187,25 +187,27 @@
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">이름 <span class="text-rose-500">*</span></label>
             <input type="text" id="newName" required placeholder="예: 홍길동" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <!-- 부서 커스텀 드롭다운 -->
-          <div class="lg:col-span-2 relative" id="newDeptDropdownMount"></div>
+          <!-- 팀 커스텀 드롭다운 -->
+          <div class="lg:col-span-2 relative" id="newTeamDropdownMount"></div>
+          <!-- 파트 커스텀 드롭다운 (선택 입력) -->
+          <div class="lg:col-span-2 relative" id="newPartDropdownMount"></div>
           <!-- 직급 커스텀 드롭다운 -->
           <div class="lg:col-span-2 relative" id="newRankDropdownMount"></div>
           <div class="lg:col-span-2">
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">입사일 <span class="text-rose-500">*</span></label>
             <input type="date" id="newHireDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="lg:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">재직 상태</label>
-            <select id="newStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="active">재직 중</option>
-              <option value="leave">휴직 중</option>
+          <div class="lg:col-span-1">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">상태</label>
+            <select id="newStatus" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="active">재직</option>
+              <option value="leave">휴직</option>
               <option value="resigned">퇴사</option>
             </select>
           </div>
-          <div class="lg:col-span-2">
-            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors">
-              + 근로자 추가
+          <div class="lg:col-span-1">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
+              + 추가
             </button>
           </div>
         </form>
@@ -218,7 +220,7 @@
             <button type="button" data-filter="leave" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">휴직 중</button>
             <button type="button" data-filter="resigned" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">퇴사자</button>
           </div>
-          <input type="text" id="searchInput" placeholder="이름, 부서, 직급 검색..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" id="searchInput" placeholder="이름, 팀, 파트, 직급 검색..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
         <!-- 근로자 테이블 -->
@@ -227,7 +229,7 @@
             <thead>
               <tr class="bg-slate-50 text-slate-500 text-xs font-semibold border-b border-slate-200">
                 <th class="py-3 px-4">근로자</th>
-                <th class="py-3 px-3">부서 / 직급</th>
+                <th class="py-3 px-3">팀 / 파트 / 직급</th>
                 <th class="py-3 px-3">입사일</th>
                 <th class="py-3 px-3">상태</th>
                 <th class="py-3 px-3 text-center">발생 / 사용 / 잔여</th>
@@ -278,17 +280,18 @@
 
         <!-- 근로자 기본정보 편집 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-4 border-t border-slate-100 items-end">
-          <div class="lg:col-span-2 relative" id="editDeptDropdownMount"></div>
+          <div class="lg:col-span-2 relative" id="editTeamDropdownMount"></div>
+          <div class="lg:col-span-2 relative" id="editPartDropdownMount"></div>
           <div class="lg:col-span-2 relative" id="editRankDropdownMount"></div>
           <div class="lg:col-span-2">
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">입사일</label>
             <input type="date" id="editHireDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="lg:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">재직 상태</label>
-            <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="active">재직 중</option>
-              <option value="leave">휴직 중</option>
+          <div class="lg:col-span-1">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">상태</label>
+            <select id="editStatus" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="active">재직</option>
+              <option value="leave">휴직</option>
               <option value="resigned">퇴사</option>
             </select>
           </div>
@@ -296,9 +299,9 @@
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">계산 기준일</label>
             <input type="date" id="detailBaseDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="lg:col-span-2">
-            <button id="btnDeleteCurrent" type="button" class="w-full py-2 px-3 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors">
-              근로자 삭제
+          <div class="lg:col-span-1">
+            <button id="btnDeleteCurrent" type="button" class="w-full py-2 px-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors">
+              삭제
             </button>
           </div>
         </div>
@@ -745,7 +748,50 @@
           {
             id: 'w2',
             name: '이도현',
-            dept: '영업팀',
+    // 기본 샘플 데이터 생성
+    function createInitialState() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dStr = (monthsOffset, daysOffset = 0) => formatDate(addDays(addMonths(today, monthsOffset), daysOffset));
+
+      return {
+        baseDate: formatDate(today),
+        teams: ['인사팀', '개발팀', '영업팀', '디자인팀', '경영지원팀'],
+        parts: ['프론트엔드파트', '백엔드파트', 'B2B영업파트', 'BX파트'],
+        ranks: ['사원', '주임', '대리', '과장', '차장', '팀장'],
+        selectedWorkerId: 'w1',
+        workers: [
+          {
+            id: 'w1',
+            name: '김서연',
+            team: '개발팀',
+            part: '프론트엔드파트',
+            rank: '사원',
+            hireDate: dStr(-9, -2),
+            status: 'active',
+            resignDate: '',
+            leaveStart: '',
+            leaveEnd: '',
+            leaveDeemed: true,
+            usageRecords: {
+              1: { days: 1, date: dStr(-8, 10), memo: '개인 사유' },
+              2: { days: 0.5, date: dStr(-7, 5), memo: '오후 반차' },
+              3: { days: 1, date: dStr(-6, 12), memo: '병가' },
+            },
+            promo: {
+              g1Done1: false, g1Done1Date: '',
+              g1Done2: false, g1Done2Date: '',
+              g1ExemptCheck: false,
+              g2Done1: false, g2Done1Date: '',
+              g2Done2: false, g2Done2Date: '',
+              g2ExemptCheck: false,
+            },
+          },
+          {
+            id: 'w2',
+            name: '이도현',
+            team: '영업팀',
+            part: '',
             rank: '주임',
             hireDate: dStr(-11, 2),
             status: 'active',
@@ -776,7 +822,8 @@
           {
             id: 'w3',
             name: '박지훈',
-            dept: '디자인팀',
+            team: '디자인팀',
+            part: 'BX파트',
             rank: '대리',
             hireDate: dStr(-5),
             status: 'leave',
@@ -800,95 +847,51 @@
       };
     }
 
+    // 기존 저장 데이터(departments/department) 자동 호환 매핑
+    function normalizeState(raw) {
+      if (!raw || !Array.isArray(raw.workers)) return createInitialState();
+      const teams = Array.isArray(raw.teams) && raw.teams.length > 0
+        ? raw.teams
+        : (Array.isArray(raw.departments) && raw.departments.length > 0 ? raw.departments : ['인사팀', '개발팀', '영업팀', '디자인팀', '경영지원팀']);
+      const parts = Array.isArray(raw.parts) ? raw.parts : [];
+      const ranks = Array.isArray(raw.ranks) && raw.ranks.length > 0
+        ? raw.ranks
+        : (Array.isArray(raw.positions) && raw.positions.length > 0 ? raw.positions : ['사원', '주임', '대리', '과장', '차장', '팀장']);
+
+      const workers = raw.workers.map(w => ({
+        ...w,
+        team: w.team || w.dept || w.department || teams[0] || '',
+        part: typeof w.part === 'string' ? w.part : '',
+        rank: w.rank || w.position || ranks[0] || '',
+        usageRecords: w.usageRecords || {},
+        promo: w.promo || {
+          g1Done1: false, g1Done1Date: '', g1Done2: false, g1Done2Date: '', g1ExemptCheck: false,
+          g2Done1: false, g2Done1Date: '', g2Done2: false, g2Done2Date: '', g2ExemptCheck: false,
+        },
+      }));
+
+      return {
+        baseDate: raw.baseDate || formatDate(new Date()),
+        teams,
+        parts,
+        ranks,
+        selectedWorkerId: raw.selectedWorkerId || (workers[0] ? workers[0].id : ''),
+        workers,
+      };
+    }
+
     let state = loadState();
     let currentFilter = 'all';
     let currentDocTab = 'notice1';
-    let newDeptValue = state.departments[0] || '';
+    let newTeamValue = state.teams[0] || '';
+    let newPartValue = '';
     let newRankValue = state.ranks[0] || '';
-    let bulkParsedRows = [];
-
-    // 구글 시트 동기화 상태
-    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
-    let syncAuto = localStorage.getItem(SYNC_AUTO_KEY) === 'true';
-    let syncDebounceTimer = null;
-
-    function setSyncStatus(mode, label) {
-      const dot = document.getElementById('syncStatusDot');
-      const text = document.getElementById('syncStatusText');
-      const badge = document.getElementById('syncModalBadge');
-      const lastTime = localStorage.getItem(SYNC_TIME_KEY) || '기록 없음';
-
-      const styles = {
-        disconnected: { dot: 'bg-slate-400', badge: 'bg-slate-200 text-slate-700', text: label || '연결 안 됨' },
-        syncing: { dot: 'bg-amber-400 animate-pulse', badge: 'bg-amber-100 text-amber-800', text: label || '동기화 중...' },
-        synced: { dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-800', text: label || '동기화됨' },
-        error: { dot: 'bg-rose-500', badge: 'bg-rose-100 text-rose-700', text: label || '오류' },
-      };
-      const st = styles[mode] || styles.disconnected;
-      dot.className = `w-2 h-2 rounded-full ${st.dot}`;
-      text.textContent = st.text;
-      badge.className = `px-2.5 py-0.5 rounded-full font-bold ${st.badge}`;
-      badge.textContent = st.text;
-      document.getElementById('syncLastTime').textContent = `마지막 동기화: ${lastTime}`;
-    }
-
-    async function pullFromSheet(silent = false) {
-      if (!syncUrl) { setSyncStatus('disconnected'); return; }
-      setSyncStatus('syncing', '불러오는 중...');
-      try {
-        const res = await fetch(syncUrl, { method: 'GET' });
-        const json = await res.json();
-        if (json && json.ok && json.data && Array.isArray(json.data.workers)) {
-          state = json.data;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          const ts = json.updatedAt || formatDate(new Date()) + ' ' + new Date().toTimeString().slice(0, 8);
-          localStorage.setItem(SYNC_TIME_KEY, ts);
-          renderAll();
-          setSyncStatus('synced', '동기화됨');
-          if (!silent) showToast('구글 시트에서 최신 데이터를 불러왔습니다.');
-        } else {
-          setSyncStatus('synced', '연결됨 (시트 비어있음)');
-          if (!silent) showToast('시트에 저장된 데이터가 아직 없습니다.');
-        }
-      } catch (err) {
-        console.error('시트 불러오기 실패', err);
-        setSyncStatus('error', '불러오기 오류');
-        if (!silent) showToast('시트 불러오기에 실패했습니다. URL/권한을 확인하세요.');
-      }
-    }
-
-    async function pushToSheet(silent = false) {
-      if (!syncUrl) { setSyncStatus('disconnected'); return; }
-      setSyncStatus('syncing', '저장 중...');
-      try {
-        const res = await fetch(syncUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(state),
-        });
-        const json = await res.json();
-        if (json && json.ok) {
-          const ts = json.updatedAt || formatDate(new Date()) + ' ' + new Date().toTimeString().slice(0, 8);
-          localStorage.setItem(SYNC_TIME_KEY, ts);
-          setSyncStatus('synced', '동기화됨');
-          if (!silent) showToast('구글 시트에 저장되었습니다.');
-        } else {
-          throw new Error(json?.error || 'POST error');
-        }
-      } catch (err) {
-        console.error('시트 저장 실패', err);
-        setSyncStatus('error', '저장 오류');
-        if (!silent) showToast('시트 저장에 실패했습니다. URL/권한을 확인하세요.');
-      }
-    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createInitialState();
-        const parsed = JSON.parse(raw);
-        if (!parsed.workers || !Array.isArray(parsed.workers)) return createInitialState();
-        return parsed;
+        return normalizeState(JSON.parse(raw));
       } catch {
         return createInitialState();
       }
@@ -1018,33 +1021,33 @@
         schedule,
         totalAccrued, totalUsed, totalRemain,
         g1: { accrued: g1Accrued, used: g1Used, remain: g1Remain, start1: g1_1stStart, end1: g1_1stEnd, workerEnd: g1_workerEnd, end2: g1_2ndEnd, autoExempt: g1AutoExempt },
-        g2: { accrued: g2Accrued, used: g2Used, remain: g2Remain, start1: g2_1stStart, end1: g2_1stEnd, workerEnd: g2_workerEnd, end2: g2_2ndEnd, autoExempt: g2AutoExempt },
-      };
-    }
-
-    function getStatusBadgeInfo(status) {
-      if (status === 'leave') return { label: '휴직 중', cls: 'bg-amber-50 text-amber-700 border border-amber-200' };
-      if (status === 'resigned') return { label: '퇴사', cls: 'bg-rose-50 text-rose-700 border border-rose-200' };
-      return { label: '재직 중', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
-    }
-
-    // 커스텀 드롭다운 (인라인 추가/수정/삭제 지원)
-    function renderEditableDropdown(mountId, labelText, listKey, currentValue, onSelect) {
+    // 커스텀 드롭다운 (인라인 추가/수정/삭제 + 선택 안 함 옵션 지원)
+    function renderEditableDropdown(mountId, labelText, listKey, currentValue, onSelect, allowEmpty = false) {
       const mount = document.getElementById(mountId);
       if (!mount) return;
       const items = state[listKey] || [];
-      const safeVal = items.includes(currentValue) ? currentValue : (items[0] || '');
+      const safeVal = allowEmpty
+        ? (currentValue && items.includes(currentValue) ? currentValue : '')
+        : (items.includes(currentValue) ? currentValue : (items[0] || ''));
+      const displayText = safeVal || (allowEmpty ? '(선택 안 함)' : '선택');
+      const fieldMap = { teams: 'team', parts: 'part', ranks: 'rank' };
+      const field = fieldMap[listKey];
 
       mount.innerHTML = `
-        <label class="block text-[11px] font-semibold text-slate-600 mb-1">${labelText}</label>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">${labelText}${allowEmpty ? ' <span class="text-slate-400 font-normal">(선택)</span>' : ''}</label>
         <button type="button" data-dd-trigger class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white flex items-center justify-between hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <span class="truncate">${safeVal || '선택'}</span>
+          <span class="truncate ${!safeVal && allowEmpty ? 'text-slate-400' : 'text-slate-900'}">${displayText}</span>
           <svg class="w-4 h-4 text-slate-400 shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
           </svg>
         </button>
-        <div data-dd-menu class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
+        <div data-dd-menu class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden min-w-[180px]">
           <div class="max-h-48 overflow-y-auto divide-y divide-slate-100" data-dd-list>
+            ${allowEmpty ? `
+              <div class="flex items-center px-2.5 py-2 hover:bg-slate-50">
+                <button type="button" data-dd-pick="" class="flex-1 text-left text-xs ${safeVal === '' ? 'text-indigo-700 font-bold' : 'text-slate-500'}">(선택 안 함)</button>
+              </div>
+            ` : ''}
             ${items.map((item, idx) => `
               <div class="flex items-center justify-between px-2.5 py-2 hover:bg-slate-50 gap-1" data-idx="${idx}">
                 <button type="button" data-dd-pick="${item}" class="flex-1 text-left text-xs font-medium truncate ${item === safeVal ? 'text-indigo-700 font-bold' : 'text-slate-700'}">${item}</button>
@@ -1099,9 +1102,9 @@
               return;
             }
             state[listKey][idx] = newName;
-            const field = listKey === 'departments' ? 'dept' : 'rank';
             state.workers.forEach(w => { if (w[field] === oldName) w[field] = newName; });
-            if (listKey === 'departments' && newDeptValue === oldName) newDeptValue = newName;
+            if (listKey === 'teams' && newTeamValue === oldName) newTeamValue = newName;
+            if (listKey === 'parts' && newPartValue === oldName) newPartValue = newName;
             if (listKey === 'ranks' && newRankValue === oldName) newRankValue = newName;
             saveState();
             renderAll();
@@ -1115,15 +1118,15 @@
       menu.querySelectorAll('[data-dd-del]').forEach(btn => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.ddDel);
-          if (state[listKey].length <= 1) {
+          if (!allowEmpty && state[listKey].length <= 1) {
             showToast(`최소 1개 이상의 ${labelText}이(가) 필요합니다.`);
             return;
           }
           const removed = state[listKey].splice(idx, 1)[0];
-          const fallback = state[listKey][0];
-          const field = listKey === 'departments' ? 'dept' : 'rank';
+          const fallback = allowEmpty ? '' : state[listKey][0];
           state.workers.forEach(w => { if (w[field] === removed) w[field] = fallback; });
-          if (listKey === 'departments' && newDeptValue === removed) newDeptValue = fallback;
+          if (listKey === 'teams' && newTeamValue === removed) newTeamValue = fallback;
+          if (listKey === 'parts' && newPartValue === removed) newPartValue = fallback;
           if (listKey === 'ranks' && newRankValue === removed) newRankValue = fallback;
           saveState();
           renderAll();
@@ -1211,12 +1214,13 @@
         const isOver = a.dday < 0;
         const badgeCls = isOver ? 'bg-rose-600 text-white' : (a.dday <= 5 ? 'bg-amber-500 text-white' : 'bg-indigo-100 text-indigo-700');
         const dText = a.dday < 0 ? `D+${Math.abs(a.dday)}` : (a.dday === 0 ? 'D-Day' : `D-${a.dday}`);
+        const orgText = a.worker.part ? `${a.worker.team} · ${a.worker.part} · ${a.worker.rank}` : `${a.worker.team} · ${a.worker.rank}`;
         return `
           <button type="button" data-alert-worker="${a.worker.id}" class="text-left p-3.5 rounded-xl border ${isOver ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200 bg-white'} hover:border-indigo-400 hover:shadow-sm transition-all flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center space-x-1.5">
                 <span class="text-sm font-bold text-slate-900 truncate">${a.worker.name}</span>
-                <span class="text-[11px] text-slate-500 truncate">${a.worker.dept} · ${a.worker.rank}</span>
+                <span class="text-[11px] text-slate-500 truncate">${orgText}</span>
               </div>
               <p class="text-xs text-slate-600 mt-1">${a.group} <strong>${a.step}</strong> 기한 (~${formatDate(a.targetDate)})</p>
             </div>
@@ -1242,7 +1246,7 @@
 
       const filtered = state.workers.filter(w => {
         if (currentFilter !== 'all' && w.status !== currentFilter) return false;
-        if (q && !`${w.name} ${w.dept} ${w.rank}`.toLowerCase().includes(q)) return false;
+        if (q && !`${w.name} ${w.team} ${w.part || ''} ${w.rank}`.toLowerCase().includes(q)) return false;
         return true;
       });
 
@@ -1268,11 +1272,11 @@
         } else {
           promoText = `<span class="text-[11px] font-medium text-slate-500">1차: ${formatDate(calc.g1.start1)}</span>`;
         }
-
+        const orgDisplay = w.part ? `${w.team} / ${w.part} / ${w.rank}` : `${w.team} / ${w.rank}`;
         return `
           <tr class="hover:bg-indigo-50/30 transition-colors cursor-pointer" data-row-worker="${w.id}">
             <td class="py-3 px-4 font-bold text-slate-900">${w.name}</td>
-            <td class="py-3 px-3 text-xs text-slate-600">${w.dept} / ${w.rank}</td>
+            <td class="py-3 px-3 text-xs text-slate-600">${orgDisplay}</td>
             <td class="py-3 px-3 text-xs tabular-nums text-slate-600">${w.hireDate}</td>
             <td class="py-3 px-3">
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${st.cls}">${st.label}</span>
@@ -1318,28 +1322,28 @@
       const sb = document.getElementById('detailStatusBadge');
       sb.textContent = st.label;
       sb.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full ${st.cls}`;
-      document.getElementById('detailMeta').textContent = `${worker.dept} · ${worker.rank} · 입사일 ${worker.hireDate}`;
+      const metaOrg = worker.part ? `${worker.team} · ${worker.part} · ${worker.rank}` : `${worker.team} · ${worker.rank}`;
+      document.getElementById('detailMeta').textContent = `${metaOrg} · 입사일 ${worker.hireDate}`;
 
       const sel = document.getElementById('detailWorkerSelect');
-      sel.innerHTML = state.workers.map(w => `<option value="${w.id}" ${w.id === worker.id ? 'selected' : ''}>${w.name} (${w.dept}/${w.rank})</option>`).join('');
+      sel.innerHTML = state.workers.map(w => {
+        const labelOrg = w.part ? `${w.team}/${w.part}/${w.rank}` : `${w.team}/${w.rank}`;
+        return `<option value="${w.id}" ${w.id === worker.id ? 'selected' : ''}>${w.name} (${labelOrg})</option>`;
+      }).join('');
 
       document.getElementById('editHireDate').value = worker.hireDate;
       document.getElementById('editStatus').value = worker.status;
       document.getElementById('detailBaseDate').value = state.baseDate;
 
-      renderEditableDropdown('editDeptDropdownMount', '부서', 'departments', worker.dept, (val) => {
-        worker.dept = val; saveState(); renderAll();
-      });
+      renderEditableDropdown('editTeamDropdownMount', '팀', 'teams', worker.team, (val) => {
+        worker.team = val; saveState(); renderAll();
+      }, false);
+      renderEditableDropdown('editPartDropdownMount', '파트', 'parts', worker.part || '', (val) => {
+        worker.part = val; saveState(); renderAll();
+      }, true);
       renderEditableDropdown('editRankDropdownMount', '직급', 'ranks', worker.rank, (val) => {
         worker.rank = val; saveState(); renderAll();
-      });
-
-      document.getElementById('resignedFields').classList.toggle('hidden', worker.status !== 'resigned');
-      document.getElementById('leaveFields').classList.toggle('hidden', worker.status !== 'leave');
-      document.getElementById('editResignDate').value = worker.resignDate || '';
-      document.getElementById('editLeaveStart').value = worker.leaveStart || '';
-      document.getElementById('editLeaveEnd').value = worker.leaveEnd || '';
-      document.getElementById('editLeaveDeemed').checked = worker.leaveDeemed !== false;
+      }, false);
 
       document.getElementById('cardTenureMain').textContent = `${calc.completedMonths}개월 ${calc.remainingDaysInMonth}일`;
       document.getElementById('cardTenureSub').textContent = `총 ${calc.totalElapsedDays.toLocaleString()}일 경과`;
@@ -1565,7 +1569,7 @@
         deadline1 = formatDateKoFull(calc.g1.workerEnd);
         deadline2 = formatDateKoFull(calc.g2.end2);
       }
-
+      const orgLabel = worker.part ? `${worker.team} / ${worker.part} / ${worker.rank}` : `${worker.team} / ${worker.rank}`;
       const printArea = document.getElementById('printArea');
       if (currentDocTab === 'notice1') {
         printArea.innerHTML = `
@@ -1577,8 +1581,8 @@
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
               <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">부서 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${worker.dept} / ${worker.rank}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-32">팀 / 파트 / 직급</th>
+              <td class="border border-slate-400 p-2.5">${orgLabel}</td>
             </tr>
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5">입 사 일</th>
@@ -1616,8 +1620,8 @@
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
               <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">부서 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${worker.dept} / ${worker.rank}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-32">팀 / 파트 / 직급</th>
+              <td class="border border-slate-400 p-2.5">${orgLabel}</td>
             </tr>
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
@@ -1666,8 +1670,8 @@
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
               <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">부서 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${worker.dept} / ${worker.rank}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-32">팀 / 파트 / 직급</th>
+              <td class="border border-slate-400 p-2.5">${orgLabel}</td>
             </tr>
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
@@ -1708,11 +1712,11 @@
 
     // CSV 다운로드 (UTF-8 BOM)
     function exportCsv() {
-      const headers = ['이름', '부서', '직급', '입사일', '상태', '퇴사일', '누적발생', '사용일수', '잔여일수', '1년만료일', '초기1차완료', '초기2차완료', '추가1차완료', '추가2차완료'];
+      const headers = ['이름', '팀', '파트', '직급', '입사일', '상태', '퇴사일', '누적발생', '사용일수', '잔여일수', '1년만료일', '초기1차완료', '초기2차완료', '추가1차완료', '추가2차완료'];
       const rows = state.workers.map(w => {
         const calc = calculateWorker(w, state.baseDate);
         return [
-          w.name, w.dept, w.rank, w.hireDate,
+          w.name, w.team, w.part || '', w.rank, w.hireDate,
           getStatusBadgeInfo(w.status).label,
           w.resignDate || '',
           calc.totalAccrued, calc.totalUsed, calc.totalRemain,
@@ -1751,8 +1755,9 @@
       const w = state.workers.find(x => x.id === state.selectedWorkerId);
       if (!w) return;
       const calc = calculateWorker(w, state.baseDate);
+      const orgSummary = w.part ? `${w.team} / ${w.part} / ${w.rank}` : `${w.team} / ${w.rank}`;
       const text = `[1년 미만 연차·촉진 요약]
-대상자: ${w.name} (${w.dept} / ${w.rank}) · 상태: ${getStatusBadgeInfo(w.status).label}
+대상자: ${w.name} (${orgSummary}) · 상태: ${getStatusBadgeInfo(w.status).label}
 입사일: ${w.hireDate} / 기준일: ${state.baseDate} / 만료일: ${formatDate(calc.expiryDate)}
 근속: ${calc.completedMonths}개월 ${calc.remainingDaysInMonth}일
 발생: ${fmtDays(calc.totalAccrued)} / 사용: ${fmtDays(calc.totalUsed)} / 잔여: ${fmtDays(calc.totalRemain)}
@@ -1772,8 +1777,9 @@
 
     function renderAll() {
       document.getElementById('globalBaseDate').value = state.baseDate;
-      renderEditableDropdown('newDeptDropdownMount', '부서', 'departments', newDeptValue, (v) => { newDeptValue = v; renderAll(); });
-      renderEditableDropdown('newRankDropdownMount', '직급', 'ranks', newRankValue, (v) => { newRankValue = v; renderAll(); });
+      renderEditableDropdown('newTeamDropdownMount', '팀', 'teams', newTeamValue, (v) => { newTeamValue = v; renderAll(); }, false);
+      renderEditableDropdown('newPartDropdownMount', '파트', 'parts', newPartValue, (v) => { newPartValue = v; renderAll(); }, true);
+      renderEditableDropdown('newRankDropdownMount', '직급', 'ranks', newRankValue, (v) => { newRankValue = v; renderAll(); }, false);
       renderAlertWidget();
       renderWorkerList();
       renderDetail();
@@ -1795,7 +1801,7 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (!Array.isArray(parsed.workers)) throw new Error('invalid');
-          state = parsed;
+          state = normalizeState(parsed);
           saveState();
           renderAll();
           showToast('JSON 백업이 성공적으로 복원되었습니다.');
@@ -1835,7 +1841,7 @@
       if (!name || !hireDate) return;
       const id = 'w_' + Date.now();
       state.workers.unshift({
-        id, name, dept: newDeptValue, rank: newRankValue, hireDate, status,
+        id, name, team: newTeamValue, part: newPartValue || '', rank: newRankValue, hireDate, status,
         resignDate: '', leaveStart: '', leaveEnd: '', leaveDeemed: true,
         usageRecords: {},
         promo: { g1Done1: false, g1Done1Date: '', g1Done2: false, g1Done2Date: '', g1ExemptCheck: false, g2Done1: false, g2Done1Date: '', g2Done2: false, g2Done2Date: '', g2ExemptCheck: false },
