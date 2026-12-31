@@ -1,232 +1,1744 @@
-<!-- ... existing code ... -->
-          <!-- 퇴사자 안내 배너 -->
-          <div id="promoResignedBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 font-semibold">
-            퇴사 처리된 근로자입니다. 퇴사 시점에 미사용 연차는 수당 정산 대상이며, 법정 연차 촉진 절차는 종료/미적용됩니다.
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>근로자 연차·촉진 관리 대시보드</title>
+  <!-- 인라인 SVG 파비콘 (favicon.ico 404 방지) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 11h14M9 17h10M9 22h6' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* 인쇄 / PDF 저장 전용 스타일 */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printArea, #printArea * {
+        visibility: visible !important;
+      }
+      #printArea {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 18mm 16mm !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- ================= 상단 헤더 ================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- 로고 & 제목 -->
+      <div class="flex items-center space-x-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">근로자 연차·촉진 관리</h1>
+          <p class="text-[11px] text-slate-500 hidden md:block">1년 미만 월차(제61조 제2항) · 1년 이상 당해연도 연차(제61조 제1항) 통합 HR 대시보드</p>
+        </div>
+      </div>
+
+      <!-- 탭 네비게이션 -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
+        <button id="tabBtnList" type="button" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+          근로자 관리
+        </button>
+        <button id="tabBtnDetail" type="button" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          연차 상세·촉진
+        </button>
+      </nav>
+
+      <!-- 우측 액션: 시트 동기화 & 요약 복사 -->
+      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+        <button id="btnOpenSyncModal" type="button" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors gap-1.5">
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span class="hidden sm:inline">시트 동기화</span>
+          <span id="syncStatusText" class="text-[11px] text-slate-500 hidden lg:inline">연결 안 됨</span>
+        </button>
+        <button id="btnCopySummary" type="button" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">
+          <svg class="w-4 h-4 sm:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+          </svg>
+          <span class="hidden sm:inline">요약 복사</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-2.5 text-sm font-medium">
+      <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toastMessage">저장되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- ================= 메인 컨테이너 ================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+
+    <!-- ================= 탭 1: 근로자 관리 ================= -->
+    <div id="tabList" class="space-y-6">
+
+      <!-- D-Day 할 일 알림 대시보드 -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div class="flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">다가오는 촉진 알림 (D-Day 할 일)</h2>
+            <span id="alertCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0건</span>
+          </div>
+          <div class="flex items-center space-x-2 text-xs text-slate-500">
+            <label for="globalBaseDate" class="font-semibold">기준일:</label>
+            <input type="date" id="globalBaseDate" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div id="alertWidgetBody" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- JS 렌더링 -->
+        </div>
+      </section>
+
+      <!-- 근로자 등록 및 목록 -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">근로자 등록 및 목록</h2>
+            <p class="text-xs text-slate-500 mt-0.5">팀·파트·직급 드롭다운을 열어 항목을 직접 추가/수정/삭제할 수 있습니다. (1년 이상 근로자는 당해연도 연차 촉진으로 자동 전환)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnOpenBulkModal" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">
+              <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              일괄 등록
+            </button>
+            <button id="btnExportCsv" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors">
+              <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+              </svg>
+              CSV 다운로드
+            </button>
+            <button id="btnExportJson" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors">
+              JSON 백업
+            </button>
+            <label class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
+              JSON 복원
+              <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 신규 근로자 등록 폼 -->
+        <form id="addWorkerForm" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">이름 <span class="text-rose-500">*</span></label>
+            <input type="text" id="newName" required placeholder="예: 홍길동" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <!-- 팀 / 파트 / 직급 독립 커스텀 드롭다운 -->
+          <div class="lg:col-span-2 relative" id="newTeamDropdownMount"></div>
+          <div class="lg:col-span-2 relative" id="newPartDropdownMount"></div>
+          <div class="lg:col-span-2 relative" id="newRankDropdownMount"></div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">입사일 <span class="text-rose-500">*</span></label>
+            <input type="date" id="newHireDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="lg:col-span-2 flex items-end gap-2">
+            <div class="flex-1 min-w-0">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">상태</label>
+              <select id="newStatus" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="active">재직 중</option>
+                <option value="leave">휴직 중</option>
+                <option value="resigned">퇴사</option>
+              </select>
+            </div>
+            <button type="submit" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors shrink-0">
+              + 추가
+            </button>
+          </div>
+        </form>
+
+        <!-- 상태 필터 & 검색 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">전체</button>
+            <button type="button" data-filter="active" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">재직 중</button>
+            <button type="button" data-filter="leave" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">휴직 중</button>
+            <button type="button" data-filter="resigned" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">퇴사자</button>
+          </div>
+          <input type="text" id="searchInput" placeholder="이름, 팀, 파트, 직급 검색..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- 근로자 테이블 -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs font-semibold border-b border-slate-200">
+                <th class="py-3 px-4">이름</th>
+                <th class="py-3 px-3">팀</th>
+                <th class="py-3 px-3">파트</th>
+                <th class="py-3 px-3">직급</th>
+                <th class="py-3 px-3">입사일</th>
+                <th class="py-3 px-3">구분</th>
+                <th class="py-3 px-3">상태</th>
+                <th class="py-3 px-3">다음 촉진 일정</th>
+                <th class="py-3 px-4 text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="workerTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- JS 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 탭 2: 연차 상세 및 촉진 관리 ================= -->
+    <div id="tabDetail" class="hidden space-y-6">
+
+      <!-- 상단 근로자 선택 & 정보 수정 바 -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center space-x-3">
+            <button id="btnBackToList" type="button" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" title="목록으로">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+            </button>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="detailName" class="text-lg font-bold text-slate-900">-</h2>
+                <span id="detailTenureTypeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">-</span>
+                <span id="detailStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">재직 중</span>
+              </div>
+              <p id="detailMeta" class="text-xs text-slate-500 mt-0.5">-</p>
+            </div>
           </div>
 
-          <!-- 1년 이상 근로자: 당해연도 연차 촉진 카드 (근로기준법 제61조 제1항) -->
-          <div id="promoAnnualCard" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="detailWorkerSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <button id="btnOpenDocModal" type="button" class="inline-flex items-center px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+              <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              서면 양식 생성
+            </button>
+          </div>
+        </div>
+
+        <!-- 근로자 기본정보 편집 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-4 border-t border-slate-100 items-end">
+          <div class="lg:col-span-2 relative" id="editTeamDropdownMount"></div>
+          <div class="lg:col-span-2 relative" id="editPartDropdownMount"></div>
+          <div class="lg:col-span-2 relative" id="editRankDropdownMount"></div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">입사일</label>
+            <input type="date" id="editHireDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">재직 상태</label>
+            <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="active">재직 중</option>
+              <option value="leave">휴직 중</option>
+              <option value="resigned">퇴사</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2 flex items-end gap-2">
+            <div class="flex-1 min-w-0">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">기준일</label>
+              <input type="date" id="detailBaseDate" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button id="btnDeleteCurrent" type="button" class="py-2 px-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold shrink-0">
+              삭제
+            </button>
+          </div>
+        </div>
+
+        <!-- 퇴사 추가 입력 -->
+        <div id="resignedFields" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="text-xs font-bold text-rose-800">퇴사 처리됨 — 퇴사일 이후 연차는 미발생 처리되며 촉진 절차가 종료/미적용됩니다.</div>
+          <div class="flex items-center space-x-2 sm:ml-auto">
+            <label for="editResignDate" class="text-xs font-semibold text-rose-700 shrink-0">퇴사일:</label>
+            <input type="date" id="editResignDate" class="px-3 py-1.5 rounded-lg border border-rose-300 text-xs bg-white" />
+          </div>
+        </div>
+
+        <!-- 휴직 추가 입력 -->
+        <div id="leaveFields" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-xs font-bold text-amber-900">휴직 정보 설정</span>
+            <div class="flex items-center space-x-2">
+              <label class="text-xs text-amber-800">휴직 시작:</label>
+              <input type="date" id="editLeaveStart" class="px-2.5 py-1 rounded-lg border border-amber-300 text-xs bg-white" />
+            </div>
+            <div class="flex items-center space-x-2">
+              <label class="text-xs text-amber-800">복직(예정):</label>
+              <input type="date" id="editLeaveEnd" class="px-2.5 py-1 rounded-lg border border-amber-300 text-xs bg-white" />
+            </div>
+            <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-amber-300">
+              <input type="checkbox" id="editLeaveDeemed" class="rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs font-semibold text-amber-900">출근 간주 휴직 (육아·산전후·산재 등)</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 요약 카드 4종 -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span class="text-xs font-semibold text-slate-500">근속 기간</span>
+          <p id="cardTenureMain" class="text-2xl font-bold text-slate-900 mt-2">-</p>
+          <p id="cardTenureSub" class="text-xs text-slate-500 mt-1">-</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span id="cardAccruedLabel" class="text-xs font-semibold text-slate-500">누적 발생</span>
+          <div class="flex items-baseline space-x-2 mt-2">
+            <p id="cardAccruedMain" class="text-2xl font-bold text-indigo-600">0일</p>
+            <span id="cardRemainingBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">잔여 0일</span>
+          </div>
+          <p id="cardAccruedSub" class="text-xs text-slate-500 mt-1">-</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span id="cardExpiryLabel" class="text-xs font-semibold text-slate-500">만료일 (소멸 예정)</span>
+          <p id="cardExpiryMain" class="text-xl font-bold text-slate-900 mt-2">-</p>
+          <p id="cardExpiryDday" class="text-xs font-semibold text-amber-600 mt-1">-</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span class="text-xs font-semibold text-slate-500">연차 촉진 상태</span>
+          <div class="mt-2">
+            <span id="cardPromoBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">-</span>
+          </div>
+          <p id="cardPromoSub" class="text-xs text-slate-500 mt-2">-</p>
+        </div>
+      </section>
+
+      <!-- 퇴사자 안내 배너 -->
+      <div id="promoResignedBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 font-semibold">
+        퇴사 처리된 근로자입니다. 퇴사 시점에 미사용 연차는 수당 정산 대상이며, 법정 연차 촉진 절차는 종료/미적용됩니다.
+      </div>
+
+      <!-- [A] 1년 미만 근로자 전용 뷰 -->
+      <div id="under1yDetailSection" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 좌: 월별 연차(월차) 발생 및 개별 사용 기록 표 -->
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">월별 연차(월차) 발생 & 사용 기록 (1~11개월차)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">반반차(0.25)·반차(0.5)·연차(1일) 사용 일수와 날짜, 메모를 기록할 수 있습니다.</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button id="btnUseAllAccrued" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">발생분 전량 소진</button>
+              <button id="btnClearAllUsage" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">초기화</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-xs font-semibold border-b border-slate-200">
+                  <th class="py-3 px-3">회차 / 발생일</th>
+                  <th class="py-3 px-2">구분 / 상태</th>
+                  <th class="py-3 px-2 text-center">사용 일수</th>
+                  <th class="py-3 px-2">사용일</th>
+                  <th class="py-3 px-3">메모</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+          <div id="tableSummaryFooter" class="bg-slate-50 px-5 py-3 border-t border-slate-100 text-xs font-semibold text-slate-700 flex flex-wrap justify-between gap-2"></div>
+        </section>
+
+        <!-- 우: 1년 미만 법정 연차 사용 촉진 타임라인 (g1/g2) -->
+        <section class="lg:col-span-5 space-y-5">
+          <!-- 초기 발생분 (1~9개월차) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800">근로기준법 제61조 제1항 · 당해연도</span>
-                <h3 id="annualPromoTitle" class="text-base font-bold text-slate-900 mt-1">당해연도 연차 사용 촉진 일정</h3>
-                <p class="text-xs text-slate-500 mt-0.5">1년 이상 근로자 (회계연도 1/1 ~ 12/31 기준)</p>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700">제61조 제2항 제1호</span>
+                <h3 class="text-base font-bold text-slate-900 mt-1">초기 발생분 (1~9개월차, 최대 9일)</h3>
+                <p id="g1BalanceText" class="text-xs text-slate-500 mt-0.5">-</p>
               </div>
-              <span id="annualPromoBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 shrink-0">-</span>
+              <span id="g1Badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">-</span>
             </div>
-
-            <div id="annualTimeline" class="space-y-2.5 text-xs"></div>
-
-            <!-- 당해연도 1·2차 완료 체크 -->
+            <div id="g1Timeline" class="space-y-2.5 text-xs"></div>
+            <div id="g1ExemptBox" class="rounded-xl p-3 border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+              <label class="inline-flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" id="g1ExemptCheck" class="rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs font-semibold text-slate-700">사전 소진으로 촉진 불필요 확인</span>
+              </label>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
               <label class="flex items-start space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
-                <input type="checkbox" id="annualDone1" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <input type="checkbox" id="g1Done1" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
                 <div class="text-xs">
-                  <div class="font-semibold text-slate-800">1차 통보 완료 (7/1~7/10)</div>
-                  <div id="annualDone1Date" class="text-[11px] text-slate-500">미완료</div>
+                  <div class="font-semibold text-slate-800">1차 통보 완료</div>
+                  <div id="g1Done1Date" class="text-[11px] text-slate-500">미완료</div>
                 </div>
               </label>
               <label class="flex items-start space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
-                <input type="checkbox" id="annualDone2" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <input type="checkbox" id="g1Done2" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
                 <div class="text-xs">
-                  <div class="font-semibold text-slate-800">2차 통보 완료 (~10/31)</div>
-                  <div id="annualDone2Date" class="text-[11px] text-slate-500">미완료</div>
+                  <div class="font-semibold text-slate-800">2차 통보 완료</div>
+                  <div id="g1Done2Date" class="text-[11px] text-slate-500">미완료</div>
                 </div>
               </label>
             </div>
           </div>
 
-          <!-- 초기 발생분 (1~9개월차) -->
-<!-- ... existing code ... -->
+          <!-- 추가 발생분 (10~11개월차) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700">제61조 제2항 단서</span>
+                <h3 class="text-base font-bold text-slate-900 mt-1">추가 발생분 (10~11개월차, 최대 2일)</h3>
+                <p id="g2BalanceText" class="text-xs text-slate-500 mt-0.5">-</p>
+              </div>
+              <span id="g2Badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">-</span>
+            </div>
+            <div id="g2Timeline" class="space-y-2.5 text-xs"></div>
+            <div id="g2ExemptBox" class="rounded-xl p-3 border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+              <label class="inline-flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" id="g2ExemptCheck" class="rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs font-semibold text-slate-700">사전 소진으로 촉진 불필요 확인</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+              <label class="flex items-start space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
+                <input type="checkbox" id="g2Done1" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <div class="text-xs">
+                  <div class="font-semibold text-slate-800">1차 통보 완료</div>
+                  <div id="g2Done1Date" class="text-[11px] text-slate-500">미완료</div>
+                </div>
+              </label>
+              <label class="flex items-start space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
+                <input type="checkbox" id="g2Done2" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <div class="text-xs">
+                  <div class="font-semibold text-slate-800">2차 통보 완료</div>
+                  <div id="g2Done2Date" class="text-[11px] text-slate-500">미완료</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- [B] 1년 이상 근로자 전용 뷰 (당해연도 연차 촉진) -->
+      <div id="over1yDetailSection" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 좌: 당해연도 연차 부여/사용/잔여 관리 -->
+        <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">1년 이상 · 당해연도 연차</span>
+              <h3 class="text-base font-bold text-slate-900 mt-1.5"><span id="over1yYearTitle">2026</span>년 연차 부여·사용 현황</h3>
+              <p class="text-xs text-slate-500 mt-0.5">회계연도(1월 1일 ~ 12월 31일) 기준 연차 일수를 직접 입력·관리하세요.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+              <label for="annualGrantedInput" class="block text-xs font-semibold text-slate-600 mb-1.5">당해연도 총 부여 (일)</label>
+              <input type="number" step="0.25" min="0" id="annualGrantedInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+              <label for="annualUsedInput" class="block text-xs font-semibold text-slate-600 mb-1.5">당해연도 사용 (일)</label>
+              <input type="number" step="0.25" min="0" id="annualUsedInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-200 flex flex-col justify-between">
+              <span class="text-xs font-semibold text-indigo-700">잔여(촉진 대상) 일수</span>
+              <p id="annualRemainDisplay" class="text-2xl font-bold text-indigo-700 mt-1">0일</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+            <p class="font-bold text-slate-800">근로기준법 제61조 제1항 (1년 이상 근로자 연차 사용 촉진)</p>
+            <p>• <strong>1차 촉진:</strong> 사용기간이 끝나기 6개월 전을 기준으로 10일 이내(회계연도 기준 <strong>7월 1일 ~ 7월 10일</strong>)에 미사용 휴가일수를 서면으로 알리고 사용 시기를 정하여 통보하도록 촉구합니다.</p>
+            <p>• <strong>2차 통보:</strong> 근로자가 촉구를 받은 날부터 10일 이내에 사용 시기를 정하지 않으면, 사용기간이 끝나기 2개월 전(회계연도 기준 <strong>10월 31일</strong>)까지 회사가 사용 시기를 정하여 서면으로 통보합니다.</p>
+          </div>
+        </section>
+
+        <!-- 우: 당해연도 촉진 일정 및 완료 체크 -->
+        <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700">근로기준법 제61조 제1항</span>
+              <h3 class="text-base font-bold text-slate-900 mt-1">당해연도 연차 촉진 타임라인</h3>
+              <p id="annualBalanceText" class="text-xs text-slate-500 mt-0.5">-</p>
+            </div>
+            <span id="annualPromoBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">-</span>
+          </div>
+
+          <div id="annualTimeline" class="space-y-2.5 text-xs"></div>
+
+          <div id="annualExemptBox" class="rounded-xl p-3 border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center space-x-2 cursor-pointer">
+              <input type="checkbox" id="annualExemptCheck" class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span class="text-xs font-semibold text-slate-700">전량 소진으로 당해연도 촉진 불필요 확인</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+            <label class="flex items-start space-x-2 p-3 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
+              <input type="checkbox" id="annualDone1" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <div class="text-xs">
+                <div class="font-semibold text-slate-800">1차 통보 완료 (7/1~7/10)</div>
+                <div id="annualDone1Date" class="text-[11px] text-slate-500">미완료</div>
+              </div>
+            </label>
+            <label class="flex items-start space-x-2 p-3 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
+              <input type="checkbox" id="annualDone2" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <div class="text-xs">
+                <div class="font-semibold text-slate-800">2차 통보 완료 (~10/31)</div>
+                <div id="annualDone2Date" class="text-[11px] text-slate-500">미완료</div>
+              </div>
+            </label>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= Google Sheets 동기화 모달 ================= -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Google Sheets 실시간 동기화</h3>
+        <button id="btnCloseSyncModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <div class="text-xs">
+            <span class="font-semibold text-slate-700">연결 상태:</span>
+            <span id="syncModalStatusText" class="font-bold text-slate-600 ml-1">연결 안 됨</span>
+          </div>
+          <div id="syncLastAtText" class="text-[11px] text-slate-500">마지막 동기화: -</div>
+        </div>
+
+        <div>
+          <label for="gasUrlInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Apps Script 웹 앱 URL (`/exec`로 끝나는 주소)</label>
+          <div class="flex items-center gap-2">
+            <input type="url" id="gasUrlInput" placeholder="배포된 웹 앱 URL을 붙여넣으세요" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnSaveGasUrl" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">URL 저장</button>
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-indigo-900">자동 동기화 (1.2초 디바운스 POST)</div>
+            <div class="text-[11px] text-indigo-700">데이터가 변경되면 약 1.2초 뒤 구글 시트에 자동 저장합니다.</div>
+          </div>
+          <input type="checkbox" id="autoSyncToggle" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+        </label>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btnSyncPull" type="button" class="py-2.5 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+            시트에서 불러오기 (GET)
+          </button>
+          <button id="btnSyncPush" type="button" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
+            시트에 저장하기 (POST)
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
+          <span class="text-[11px] text-slate-500">URL은 현재 브라우저에만 저장됩니다.</span>
+          <button id="btnDisconnectGas" type="button" class="text-xs font-semibold text-rose-600 hover:underline">연결 해제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 일괄 등록 모달 (CSV / 엑셀 붙여넣기) ================= -->
+  <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">근로자 일괄 등록 (CSV / 엑셀 붙여넣기)</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">양식 순서: 이름, 팀, 파트(비워둬도 됨), 직급, 입사일, 재직상태, 퇴사일, 휴직시작일, 복직예정일, 출근간주여부</p>
+        </div>
+        <button id="btnCloseBulkModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnDownloadBulkTemplate" type="button" class="inline-flex items-center px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold">
+            CSV 양식 다운로드
+          </button>
+          <label class="inline-flex items-center px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer">
+            CSV 파일 업로드
+            <input id="inputBulkCsvFile" type="file" accept=".csv,.txt" class="hidden" />
+          </label>
+          <span class="text-[11px] text-slate-500">신규 팀·파트·직급이 있으면 각 드롭다운에 자동으로 추가됩니다.</span>
+        </div>
+
+        <div>
+          <label for="bulkPasteArea" class="block text-xs font-semibold text-slate-700 mb-1">엑셀에서 복사해서 붙여넣기 (헤더 포함/제외 모두 가능)</label>
+          <textarea id="bulkPasteArea" rows="5" placeholder="홍길동&#9;개발팀&#9;프론트엔드파트&#9;사원&#9;2026-05-01&#9;재직 중&#9;&#9;&#9;&#9;Y&#10;김철수&#9;영업팀&#9;&#9;대리&#9;2024-03-02&#9;재직 중" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span id="bulkPreviewCount" class="text-xs font-semibold text-slate-700">미리보기: 0건</span>
+          <button id="btnParseBulk" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">미리보기 갱신</button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-56">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+                <th class="p-2">이름</th>
+                <th class="p-2">팀</th>
+                <th class="p-2">파트</th>
+                <th class="p-2">직급</th>
+                <th class="p-2">입사일</th>
+                <th class="p-2">상태</th>
+                <th class="p-2">비고</th>
+              </tr>
+            </thead>
+            <tbody id="bulkPreviewBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button id="btnCancelBulk" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">취소</button>
+        <button id="btnConfirmBulk" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">목록에 일괄 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 서면 양식 생성 모달 ================= -->
+  <div id="docModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-base font-bold text-slate-900 mr-2">서면 양식 생성</h3>
+          <button type="button" data-doc-tab="notice1" class="doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">1차 촉진 통보서</button>
+          <button type="button" data-doc-tab="notice2" class="doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">2차 촉진 통보서</button>
+          <button type="button" data-doc-tab="plan" class="doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">연차 사용계획서</button>
+        </div>
+        <div class="flex items-center space-x-2">
+          <select id="docGroupSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium bg-slate-50">
+            <option value="g1">초기 발생분 (1~9개월차)</option>
+            <option value="g2">추가 발생분 (10~11개월차)</option>
+            <option value="all">전체 (1~11개월차)</option>
+          </select>
+          <button id="btnPrintDoc" type="button" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+            인쇄 / PDF 저장
+          </button>
+          <button id="btnCloseDocModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-8">
+        <div id="printArea" class="bg-white max-w-[210mm] mx-auto p-8 sm:p-12 shadow-sm border border-slate-200 text-slate-900 text-sm leading-relaxed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JavaScript ================= -->
+  <script>
+    const STORAGE_KEY = 'kr_annual_leave_dashboard_v4';
+    const GAS_URL_KEY = 'annual_leave_gas_url';
+    const AUTO_SYNC_KEY = 'annual_leave_auto_sync';
+
+    // ---------- 날짜 유틸 ----------
+    function formatDate(date) {
+      if (!date) return '';
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateKoFull(date) {
+      return `${date.getFullYear()}년 ${String(date.getMonth() + 1).padStart(2, '0')}월 ${String(date.getDate()).padStart(2, '0')}일`;
+    }
+
+    function parseDate(str) {
+      if (!str) return null;
+      const parts = String(str).trim().replace(/[./]/g, '-').split('-').map(Number);
+      if (parts.length < 3 || !parts[0] || !parts[1] || !parts[2]) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    }
+
+    function addDays(date, days) {
+      const res = new Date(date.getTime());
+      res.setDate(res.getDate() + days);
+      return res;
+    }
+
+    function addMonths(date, months) {
+      const res = new Date(date.getTime());
+      const targetMonth = res.getMonth() + months;
+      const day = res.getDate();
+      res.setDate(1);
+      res.setMonth(targetMonth);
+      const maxDay = new Date(res.getFullYear(), res.getMonth() + 1, 0).getDate();
+      res.setDate(Math.min(day, maxDay));
+      return res;
+    }
+
+    function diffDays(d1, d2) {
+      return Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function round2(num) {
+      return Math.round((Number(num) || 0) * 100) / 100;
+    }
+
+    function fmtDays(num) {
+      const n = round2(num);
+      return Number.isInteger(n) ? `${n}일` : `${n}일`;
+    }
+
+    // ---------- 기본 샘플 데이터 생성 (3명) ----------
+    function createInitialState() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dStr = (monthsOffset, daysOffset = 0) => formatDate(addDays(addMonths(today, monthsOffset), daysOffset));
+
+      return {
+        baseDate: formatDate(today),
+        teams: ['인사팀', '개발팀', '영업팀', '디자인팀', '경영지원팀'],
+        parts: ['프론트엔드파트', '백엔드파트', 'B2B영업파트', 'BX파트'],
+        ranks: ['사원', '주임', '대리', '과장', '차장', '팀장'],
+        selectedWorkerId: 'w1',
+        workers: [
+          {
+            id: 'w1',
+            name: '김서연',
+            team: '개발팀',
+            part: '프론트엔드파트',
+            rank: '사원',
+            hireDate: dStr(-9, -2), // 1년 미만 재직
+            status: 'active',
+            resignDate: '',
+            leaveStart: '',
+            leaveEnd: '',
+            leaveDeemed: true,
+            usageRecords: {
+              1: { days: 1, date: dStr(-8, 10), memo: '개인 사유' },
+              2: { days: 0.5, date: dStr(-7, 5), memo: '오후 반차' },
+              3: { days: 1, date: dStr(-6, 12), memo: '병가' },
+            },
+            annualLeave: { granted: 15, used: 0 },
+            promo: {
+              g1Done1: false, g1Done1Date: '',
+              g1Done2: false, g1Done2Date: '',
+              g1ExemptCheck: false,
+              g2Done1: false, g2Done1Date: '',
+              g2Done2: false, g2Done2Date: '',
+              g2ExemptCheck: false,
+              annualDone1: false, annualDone1Date: '',
+              annualDone2: false, annualDone2Date: '',
+              annualExemptCheck: false,
+            },
+          },
+          {
+            id: 'w2',
+            name: '이도현',
+            team: '영업팀',
+            part: '',
+            rank: '주임',
+            hireDate: dStr(-18), // 1년 이상 재직 (당해연도 연차 촉진 대상)
+            status: 'active',
+            resignDate: '',
+            leaveStart: '',
+            leaveEnd: '',
+            leaveDeemed: true,
+            usageRecords: {},
+            annualLeave: { granted: 15, used: 4 },
+            promo: {
+              g1Done1: true, g1Done1Date: '',
+              g1Done2: true, g1Done2Date: '',
+              g1ExemptCheck: false,
+              g2Done1: true, g2Done1Date: '',
+              g2Done2: true, g2Done2Date: '',
+              g2ExemptCheck: false,
+              annualDone1: false, annualDone1Date: '',
+              annualDone2: false, annualDone2Date: '',
+              annualExemptCheck: false,
+            },
+          },
+          {
+            id: 'w3',
+            name: '박지훈',
+            team: '디자인팀',
+            part: 'BX파트',
+            rank: '대리',
+            hireDate: dStr(-5), // 휴직 중
+            status: 'leave',
+            resignDate: '',
+            leaveStart: dStr(-2),
+            leaveEnd: dStr(2),
+            leaveDeemed: true,
+            usageRecords: {
+              1: { days: 0.25, date: dStr(-4, 15), memo: '반반차(병원)' },
+            },
+            annualLeave: { granted: 15, used: 0 },
+            promo: {
+              g1Done1: false, g1Done1Date: '',
+              g1Done2: false, g1Done2Date: '',
+              g1ExemptCheck: false,
+              g2Done1: false, g2Done1Date: '',
+              g2Done2: false, g2Done2Date: '',
+              g2ExemptCheck: false,
+              annualDone1: false, annualDone1Date: '',
+              annualDone2: false, annualDone2Date: '',
+              annualExemptCheck: false,
+            },
+          },
+        ],
+      };
+    }
+
+    // ---------- 기존 데이터 자동 호환 매핑 ----------
+    function normalizeState(raw) {
+      if (!raw || typeof raw !== 'object') return createInitialState();
+      const base = createInitialState();
+
+      const teams = Array.isArray(raw.teams)
+        ? raw.teams
+        : (Array.isArray(raw.departments) ? raw.departments : base.teams);
+      const parts = Array.isArray(raw.parts) ? raw.parts : [];
+      const ranks = Array.isArray(raw.ranks) ? raw.ranks : base.ranks;
+
+      const workers = Array.isArray(raw.workers) ? raw.workers.map((w, idx) => ({
+        id: w.id || `w_${Date.now()}_${idx}`,
+        name: w.name || '이름없음',
+        team: w.team || w.department || w.dept || (teams[0] || ''),
+        part: w.part || '',
+        rank: w.rank || (ranks[0] || ''),
+        hireDate: w.hireDate || formatDate(new Date()),
+        status: ['active', 'leave', 'resigned'].includes(w.status) ? w.status : 'active',
+        resignDate: w.resignDate || '',
+        leaveStart: w.leaveStart || '',
+        leaveEnd: w.leaveEnd || '',
+        leaveDeemed: w.leaveDeemed !== false,
+        usageRecords: (w.usageRecords && typeof w.usageRecords === 'object') ? w.usageRecords : {},
+        annualLeave: {
+          granted: w.annualLeave && typeof w.annualLeave.granted === 'number' ? w.annualLeave.granted : 15,
+          used: w.annualLeave && typeof w.annualLeave.used === 'number' ? w.annualLeave.used : 0,
+        },
+        promo: {
+          g1Done1: !!w.promo?.g1Done1, g1Done1Date: w.promo?.g1Done1Date || '',
+          g1Done2: !!w.promo?.g1Done2, g1Done2Date: w.promo?.g1Done2Date || '',
+          g1ExemptCheck: !!w.promo?.g1ExemptCheck,
+          g2Done1: !!w.promo?.g2Done1, g2Done1Date: w.promo?.g2Done1Date || '',
+          g2Done2: !!w.promo?.g2Done2, g2Done2Date: w.promo?.g2Done2Date || '',
+          g2ExemptCheck: !!w.promo?.g2ExemptCheck,
+          annualDone1: !!w.promo?.annualDone1, annualDone1Date: w.promo?.annualDone1Date || '',
+          annualDone2: !!w.promo?.annualDone2, annualDone2Date: w.promo?.annualDone2Date || '',
+          annualExemptCheck: !!w.promo?.annualExemptCheck,
+        },
+      })) : base.workers;
+
+      return {
+        baseDate: raw.baseDate || formatDate(new Date()),
+        teams: teams.length ? teams : ['인사팀'],
+        parts,
+        ranks: ranks.length ? ranks : ['사원'],
+        selectedWorkerId: workers.some(w => w.id === raw.selectedWorkerId) ? raw.selectedWorkerId : (workers[0]?.id || ''),
+        workers,
+      };
+    }
+
+    // ---------- 전역 상태 ----------
+    let state = loadLocalState();
+    let currentFilter = 'all';
+    let currentDocTab = 'notice1';
+    let newTeamValue = state.teams[0] || '';
+    let newPartValue = '';
+    let newRankValue = state.ranks[0] || '';
+    let bulkParsedRows = [];
+    let autoSyncTimer = null;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        return normalizeState(JSON.parse(raw));
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    function saveState({ skipSync = false } = {}) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('localStorage 저장 실패:', e);
+      }
+      if (!skipSync && isAutoSyncEnabled() && getGasUrl()) {
+        clearTimeout(autoSyncTimer);
+        autoSyncTimer = setTimeout(() => {
+          pushToGoogleSheet({ silent: true });
+        }, 1200);
+      }
+    }
+
+    // ---------- Google Sheets (Apps Script) 동기화 ----------
+    function getGasUrl() {
+      return (localStorage.getItem(GAS_URL_KEY) || '').trim();
+    }
+
+    function isAutoSyncEnabled() {
+      return localStorage.getItem(AUTO_SYNC_KEY) === 'true';
+    }
+
+    function setSyncStatus(type, text, updatedAt = '') {
+      const dot = document.getElementById('syncStatusDot');
+      const label = document.getElementById('syncStatusText');
+      const modalLabel = document.getElementById('syncModalStatusText');
+      const lastAt = document.getElementById('syncLastAtText');
+
+      const colors = {
+        idle: 'bg-slate-400',
+        syncing: 'bg-amber-400 animate-pulse',
+        ok: 'bg-emerald-500',
+        error: 'bg-rose-500',
+      };
+      dot.className = `w-2 h-2 rounded-full ${colors[type] || colors.idle}`;
+      label.textContent = text;
+      modalLabel.textContent = text;
+      if (updatedAt) {
+        lastAt.textContent = `마지막 동기화: ${updatedAt}`;
+      }
+    }
+
+    async function pullFromGoogleSheet({ silent = false } = {}) {
+      const url = getGasUrl();
+      if (!url) {
+        if (!silent) showToast('먼저 Apps Script 웹 앱 URL을 저장하세요.');
+        return;
+      }
+      setSyncStatus('syncing', '동기화 중...');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.ok && json.data) {
+          state = normalizeState(json.data);
+          saveState({ skipSync: true });
+          renderAll();
+          setSyncStatus('ok', '동기화됨', json.updatedAt || formatDate(new Date()));
+          if (!silent) showToast('구글 시트에서 최신 데이터를 불러왔습니다.');
+        } else if (json.ok && !json.data) {
+          setSyncStatus('ok', '동기화됨 (빈 시트)', json.updatedAt || '');
+          if (!silent) showToast('시트가 비어 있습니다. 먼저 저장하기(POST)를 실행하세요.');
+        } else {
+          throw new Error(json.error || '불러오기 실패');
+        }
+      } catch (err) {
+        console.error('GET 동기화 오류:', err);
+        setSyncStatus('error', '오류');
+        if (!silent) showToast('시트 불러오기 오류: URL 및 배포 권한을 확인하세요.');
+      }
+    }
+
+    async function pushToGoogleSheet({ silent = false } = {}) {
+      const url = getGasUrl();
+      if (!url) {
+        if (!silent) showToast('먼저 Apps Script 웹 앱 URL을 저장하세요.');
+        return;
+      }
+      setSyncStatus('syncing', '저장 중...');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.ok) {
+          setSyncStatus('ok', '동기화됨', json.updatedAt || formatDate(new Date()));
+          if (!silent) showToast('구글 시트에 데이터를 저장했습니다.');
+        } else {
+          throw new Error(json.error || '저장 실패');
+        }
+      } catch (err) {
+        console.error('POST 동기화 오류:', err);
+        setSyncStatus('error', '오류');
+        if (!silent) showToast('시트 저장 오류: URL 및 배포 권한을 확인하세요.');
+      }
+    }
+
+    // ---------- 토스트 ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('translate-y-20', 'opacity-0');
+      el.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('translate-y-20', 'opacity-0');
+        el.classList.remove('translate-y-0', 'opacity-100');
+      }, 2500);
+    }
+
+    // ---------- 핵심 연차·촉진 계산 (1년 미만 / 1년 이상 자동 분기) ----------
+    function calculateWorker(worker, baseDateStr) {
+      const hireDate = parseDate(worker.hireDate) || new Date();
+      const baseDate = parseDate(baseDateStr || state.baseDate) || new Date();
+      const resignDate = worker.status === 'resigned' && worker.resignDate ? parseDate(worker.resignDate) : null;
+      const effectiveDate = resignDate && resignDate < baseDate ? resignDate : baseDate;
+
       const oneYearAnniv = addMonths(hireDate, 12);
-      const isOneYearOrMore = oneYearAnniv <= baseDate;
+      const isOver1Year = oneYearAnniv <= effectiveDate; // 입사일 + 1년 <= 기준일이면 1년 이상 근로자
+
+      const totalElapsedDays = Math.max(0, diffDays(hireDate, effectiveDate));
+      let completedMonths = 0;
+      for (let m = 1; m <= 600; m++) {
+        if (addMonths(hireDate, m) <= effectiveDate) completedMonths = m;
+        else break;
+      }
+      const remainingDaysInMonth = Math.max(0, diffDays(addMonths(hireDate, completedMonths), effectiveDate));
+
+      // ---- 1년 미만 월차 계산 ----
       const expiryDate = addDays(oneYearAnniv, -1);
       const ddayToExpiry = diffDays(baseDate, expiryDate);
-      const totalElapsedDays = Math.max(0, diffDays(hireDate, effectiveDate));
 
-      // 당해연도(회계연도 1/1~12/31) 연차 촉진 기한 (근로기준법 제61조 제1항)
-      const baseYear = baseDate.getFullYear();
-      const annual = {
-        year: baseYear,
-        start1: new Date(baseYear, 6, 1, 0, 0, 0, 0),   // 7월 1일
-        end1: new Date(baseYear, 6, 10, 0, 0, 0, 0),    // 7월 10일
-        workerEnd: new Date(baseYear, 6, 20, 0, 0, 0, 0), // 1차 통보 후 10일 이내
-        end2: new Date(baseYear, 9, 31, 0, 0, 0, 0),    // 10월 31일
-      };
+      const leaveStart = worker.status === 'leave' && worker.leaveStart ? parseDate(worker.leaveStart) : null;
+      const leaveEnd = worker.status === 'leave' && worker.leaveEnd ? parseDate(worker.leaveEnd) : null;
 
-      let completedMonths = 0;
-<!-- ... existing code ... -->
+      const schedule = [];
+      let g1Accrued = 0, g1Used = 0;
+      let g2Accrued = 0, g2Used = 0;
+
+      for (let m = 1; m <= 11; m++) {
+        const grantDate = addMonths(hireDate, m);
+        const isAfterResign = resignDate && grantDate > resignDate;
+        const isInLeave = leaveStart && grantDate >= leaveStart && (!leaveEnd || grantDate <= leaveEnd);
+
+        let status = 'upcoming';
+        let accrued = false;
+
+        if (isAfterResign) {
+          status = 'resigned';
+        } else if (grantDate <= effectiveDate) {
+          if (isInLeave && !worker.leaveDeemed) {
+            status = 'leave_unpaid';
+          } else {
+            accrued = true;
+            status = isInLeave && worker.leaveDeemed ? 'accrued_leave_deemed' : 'accrued';
+          }
+        } else if (isInLeave && !worker.leaveDeemed) {
+          status = 'leave_unpaid';
+        }
+
+        const rec = worker.usageRecords?.[m] || { days: 0, date: '', memo: '' };
+        const usedDays = Number(rec.days) || 0;
+
+        if (m <= 9) {
+          if (accrued) g1Accrued += 1;
+          g1Used = round2(g1Used + usedDays);
+        } else {
+          if (accrued) g2Accrued += 1;
+          g2Used = round2(g2Used + usedDays);
+        }
+
+        schedule.push({ month: m, grantDate, group: m <= 9 ? 'g1' : 'g2', accrued, status, rec });
+      }
+
+      const totalAccrued = g1Accrued + g2Accrued;
+      const totalUsed = round2(g1Used + g2Used);
+      const totalRemain = round2(Math.max(0, totalAccrued - totalUsed));
+      const g1Remain = round2(Math.max(0, g1Accrued - g1Used));
+      const g2Remain = round2(Math.max(0, g2Accrued - g2Used));
+
+      // 1년 미만 법정 촉진 기한 (제61조 제2항)
+      const g1_1stStart = addMonths(expiryDate, -3);
+      const g1_1stEnd = addDays(g1_1stStart, 9);
+      const g1_workerEnd = addDays(g1_1stEnd, 10);
+      const g1_2ndEnd = addMonths(expiryDate, -1);
+
+      const g2_1stStart = addMonths(expiryDate, -1);
+      const g2_1stEnd = addDays(g2_1stStart, 4);
+      const g2_workerEnd = addDays(g2_1stEnd, 10);
+      const g2_2ndEnd = addDays(expiryDate, -10);
+
+      const g1AllClosed = schedule.slice(0, 9).every(s => s.grantDate <= effectiveDate || s.status !== 'upcoming');
+      const g2AllClosed = schedule.slice(9, 11).every(s => s.grantDate <= effectiveDate || s.status !== 'upcoming');
+
+      // ---- 1년 이상 당해연도 연차 촉진 계산 (회계연도 1/1~12/31 기준, 제61조 제1항) ----
+      const curYear = baseDate.getFullYear();
+      const yearEnd = new Date(curYear, 11, 31, 0, 0, 0, 0);
+      const annualStart1 = new Date(curYear, 6, 1, 0, 0, 0, 0);   // 7월 1일
+      const annualEnd1 = new Date(curYear, 6, 10, 0, 0, 0, 0);    // 7월 10일
+      const annualWorkerEnd = new Date(curYear, 6, 20, 0, 0, 0, 0); // 7월 20일 (10일 이내)
+      const annualEnd2 = new Date(curYear, 9, 31, 0, 0, 0, 0);    // 10월 31일
+      const ddayToYearEnd = diffDays(baseDate, yearEnd);
+
+      const annGranted = round2(worker.annualLeave?.granted ?? 15);
+      const annUsed = round2(worker.annualLeave?.used ?? 0);
+      const annRemain = round2(Math.max(0, annGranted - annUsed));
+
       return {
-        hireDate, baseDate, effectiveDate, expiryDate, ddayToExpiry,
-        isOneYearOrMore, annual,
+        isOver1Year,
+        hireDate, baseDate, effectiveDate,
         completedMonths, remainingDaysInMonth, totalElapsedDays,
+        expiryDate, ddayToExpiry,
         schedule,
         totalAccrued, totalUsed, totalRemain,
-        g1: { accrued: g1Accrued, used: g1Used, remain: g1Remain, start1: g1_1stStart, end1: g1_1stEnd, workerEnd: g1_workerEnd, end2: g1_2ndEnd, autoExempt: g1AutoExempt },
-        g2: { accrued: g2Accrued, used: g2Used, remain: g2Remain, start1: g2_1stStart, end1: g2_1stEnd, workerEnd: g2_workerEnd, end2: g2_2ndEnd, autoExempt: g2AutoExempt },
+        g1: { accrued: g1Accrued, used: g1Used, remain: g1Remain, start1: g1_1stStart, end1: g1_1stEnd, workerEnd: g1_workerEnd, end2: g1_2ndEnd, autoExempt: g1AllClosed && g1Remain === 0 },
+        g2: { accrued: g2Accrued, used: g2Used, remain: g2Remain, start1: g2_1stStart, end1: g2_1stEnd, workerEnd: g2_workerEnd, end2: g2_2ndEnd, autoExempt: g2AllClosed && g2Remain === 0 },
+        annual: {
+          year: curYear,
+          yearEnd, ddayToYearEnd,
+          start1: annualStart1, end1: annualEnd1, workerEnd: annualWorkerEnd, end2: annualEnd2,
+          granted: annGranted, used: annUsed, remain: annRemain,
+          autoExempt: annRemain === 0,
+        },
       };
     }
 
     function getStatusBadgeInfo(status) {
-<!-- ... existing code ... -->
+      if (status === 'leave') return { label: '휴직 중', cls: 'bg-amber-50 text-amber-700 border border-amber-200' };
+      if (status === 'resigned') return { label: '퇴사', cls: 'bg-rose-50 text-rose-700 border border-rose-200' };
+      return { label: '재직 중', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+    }
+
+    // ---------- 커스텀 드롭다운 (팀 / 파트 / 직급 인라인 관리) ----------
+    function renderEditableDropdown(mountId, labelText, listKey, currentValue, { allowEmpty = false } = {}, onSelect) {
+      const mount = document.getElementById(mountId);
+      if (!mount) return;
+      const items = state[listKey] || [];
+      const displayVal = allowEmpty ? (currentValue || '(선택 안 함)') : (items.includes(currentValue) ? currentValue : (items[0] || '선택'));
+
+      mount.innerHTML = `
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">${labelText}${allowEmpty ? ' <span class="text-slate-400 font-normal">(선택)</span>' : ''}</label>
+        <button type="button" data-dd-trigger class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white flex items-center justify-between hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <span class="truncate ${allowEmpty && !currentValue ? 'text-slate-400' : 'text-slate-800'}">${displayVal}</span>
+          <svg class="w-4 h-4 text-slate-400 shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </button>
+        <div data-dd-menu class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden min-w-[180px]">
+          <div class="max-h-48 overflow-y-auto divide-y divide-slate-100">
+            ${allowEmpty ? `
+              <div class="px-2.5 py-2 hover:bg-slate-50">
+                <button type="button" data-dd-pick="" class="w-full text-left text-xs ${!currentValue ? 'text-indigo-700 font-bold' : 'text-slate-400'}">(선택 안 함)</button>
+              </div>
+            ` : ''}
+            ${items.map((item, idx) => `
+              <div class="flex items-center justify-between px-2.5 py-2 hover:bg-slate-50 gap-1" data-idx="${idx}">
+                <button type="button" data-dd-pick="${item}" class="flex-1 text-left text-xs truncate ${item === currentValue ? 'text-indigo-700 font-bold' : 'text-slate-700'}">${item}</button>
+                <button type="button" data-dd-edit="${idx}" class="p-1 text-slate-400 hover:text-indigo-600" title="이름 수정">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+                <button type="button" data-dd-del="${idx}" class="p-1 text-slate-400 hover:text-rose-600" title="삭제">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="p-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1">
+            <input type="text" data-dd-add-input placeholder="새 ${labelText}" class="flex-1 min-w-0 px-2 py-1 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+            <button type="button" data-dd-add-btn class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shrink-0">추가</button>
+          </div>
+        </div>
+      `;
+
+      const trigger = mount.querySelector('[data-dd-trigger]');
+      const menu = mount.querySelector('[data-dd-menu]');
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('[data-dd-menu]').forEach(m => { if (m !== menu) m.classList.add('hidden'); });
+        menu.classList.toggle('hidden');
+      });
+      menu.addEventListener('click', (e) => e.stopPropagation());
+
+      menu.querySelectorAll('[data-dd-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          onSelect(btn.dataset.ddPick);
+          menu.classList.add('hidden');
+        });
+      });
+
+      const fieldMap = { teams: 'team', parts: 'part', ranks: 'rank' };
+      const field = fieldMap[listKey];
+
+      menu.querySelectorAll('[data-dd-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.ddEdit);
+          const oldName = state[listKey][idx];
+          const row = btn.closest('[data-idx]');
+          row.innerHTML = `
+            <input type="text" value="${oldName}" data-edit-input class="flex-1 min-w-0 px-2 py-1 text-xs rounded border border-indigo-400 focus:outline-none" />
+            <button type="button" data-edit-save class="px-2 py-1 text-[11px] font-bold bg-indigo-600 text-white rounded">저장</button>
+          `;
+          const inp = row.querySelector('[data-edit-input]');
+          inp.focus();
+          const save = () => {
+            const newName = inp.value.trim();
+            if (!newName || (newName !== oldName && state[listKey].includes(newName))) { renderAll(); return; }
+            state[listKey][idx] = newName;
+            state.workers.forEach(w => { if (w[field] === oldName) w[field] = newName; });
+            if (listKey === 'teams' && newTeamValue === oldName) newTeamValue = newName;
+            if (listKey === 'parts' && newPartValue === oldName) newPartValue = newName;
+            if (listKey === 'ranks' && newRankValue === oldName) newRankValue = newName;
+            saveState(); renderAll();
+            showToast(`${labelText} 이름이 '${newName}'(으)로 변경되었습니다.`);
+          };
+          row.querySelector('[data-edit-save]').addEventListener('click', save);
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+        });
+      });
+
+      menu.querySelectorAll('[data-dd-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.ddDel);
+          if (!allowEmpty && state[listKey].length <= 1) {
+            showToast(`최소 1개 이상의 ${labelText}이(가) 필요합니다.`);
+            return;
+          }
+          const removed = state[listKey].splice(idx, 1)[0];
+          const fallback = allowEmpty ? '' : state[listKey][0];
+          state.workers.forEach(w => { if (w[field] === removed) w[field] = fallback; });
+          if (listKey === 'teams' && newTeamValue === removed) newTeamValue = fallback;
+          if (listKey === 'parts' && newPartValue === removed) newPartValue = fallback;
+          if (listKey === 'ranks' && newRankValue === removed) newRankValue = fallback;
+          saveState(); renderAll();
+          showToast(`'${removed}' 항목이 삭제되었습니다.`);
+        });
+      });
+
+      const addInput = menu.querySelector('[data-dd-add-input]');
+      const addBtn = menu.querySelector('[data-dd-add-btn]');
+      const doAdd = () => {
+        const val = addInput.value.trim();
+        if (!val) return;
+        if (state[listKey].includes(val)) { showToast('이미 존재하는 항목입니다.'); return; }
+        state[listKey].push(val);
+        saveState();
+        onSelect(val);
+        showToast(`'${val}' 항목이 추가되었습니다.`);
+      };
+      addBtn.addEventListener('click', doAdd);
+      addInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+    }
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('[data-dd-menu]').forEach(m => m.classList.add('hidden'));
+    });
+
+    // ---------- 탭 전환 ----------
+    function switchTab(tab) {
+      const isList = tab === 'list';
+      document.getElementById('tabList').classList.toggle('hidden', !isList);
+      document.getElementById('tabDetail').classList.toggle('hidden', isList);
+      document.getElementById('tabBtnList').className = isList
+        ? 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm'
+        : 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+      document.getElementById('tabBtnDetail').className = !isList
+        ? 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm'
+        : 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+    }
+
+    // ---------- D-Day 할 일 알림 위젯 (1년 미만 / 1년 이상 분기) ----------
+    function renderAlertWidget() {
+      const container = document.getElementById('alertWidgetBody');
+      const alerts = [];
+      const baseDate = parseDate(state.baseDate);
+
       state.workers.forEach(w => {
         if (w.status === 'resigned') return;
         const calc = calculateWorker(w, state.baseDate);
 
-        if (calc.isOneYearOrMore) {
-          // 1년 이상 근로자: 당해연도 연차 촉진 일정(1차 7/1~7/10, 2차 ~10/31)으로 분기
-          if (!w.promo.annualDone1) {
-            const d = diffDays(baseDate, calc.annual.end1);
-            if (d <= 14) {
-              alerts.push({ worker: w, group: `${calc.annual.year}년 당해연도(1년 이상)`, step: '1차 촉진', targetDate: calc.annual.end1, dday: d });
-            }
-          } else if (!w.promo.annualDone2) {
-            const d = diffDays(baseDate, calc.annual.end2);
-            if (d <= 14) {
-              alerts.push({ worker: w, group: `${calc.annual.year}년 당해연도(1년 이상)`, step: '2차 통보', targetDate: calc.annual.end2, dday: d });
+        if (calc.isOver1Year) {
+          // 1년 이상 근로자: 당해연도 연차 촉진 일정(1차 7/1~7/10, 2차 ~10/31)만 알림
+          const exempt = w.promo.annualExemptCheck || calc.annual.autoExempt;
+          if (!exempt) {
+            if (!w.promo.annualDone1) {
+              const d = diffDays(baseDate, calc.annual.end1);
+              if (d <= 30) alerts.push({ worker: w, isOver1Y: true, group: `${calc.annual.year}년 연차`, step: '1차 촉진', targetDate: calc.annual.end1, dday: d });
+            } else if (!w.promo.annualDone2) {
+              const d = diffDays(baseDate, calc.annual.end2);
+              if (d <= 30) alerts.push({ worker: w, isOver1Y: true, group: `${calc.annual.year}년 연차`, step: '2차 통보', targetDate: calc.annual.end2, dday: d });
             }
           }
-          return;
+        } else {
+          // 1년 미만 근로자: 월차 촉진(g1/g2) 기준 알림
+          const g1Exempt = w.promo.g1ExemptCheck || calc.g1.autoExempt;
+          if (!g1Exempt) {
+            if (!w.promo.g1Done1) {
+              const d = diffDays(baseDate, calc.g1.end1);
+              if (d <= 14) alerts.push({ worker: w, isOver1Y: false, group: '초기(1~9개월)', step: '1차 촉진', targetDate: calc.g1.end1, dday: d });
+            } else if (!w.promo.g1Done2) {
+              const d = diffDays(baseDate, calc.g1.end2);
+              if (d <= 14) alerts.push({ worker: w, isOver1Y: false, group: '초기(1~9개월)', step: '2차 통보', targetDate: calc.g1.end2, dday: d });
+            }
+          }
+          const g2Exempt = w.promo.g2ExemptCheck || calc.g2.autoExempt;
+          if (!g2Exempt) {
+            if (!w.promo.g2Done1) {
+              const d = diffDays(baseDate, calc.g2.end1);
+              if (d <= 14) alerts.push({ worker: w, isOver1Y: false, group: '추가(10~11개월)', step: '1차 촉진', targetDate: calc.g2.end1, dday: d });
+            } else if (!w.promo.g2Done2) {
+              const d = diffDays(baseDate, calc.g2.end2);
+              if (d <= 14) alerts.push({ worker: w, isOver1Y: false, group: '추가(10~11개월)', step: '2차 통보', targetDate: calc.g2.end2, dday: d });
+            }
+          }
+        }
+      });
+
+      alerts.sort((a, b) => a.dday - b.dday);
+      document.getElementById('alertCountBadge').textContent = `${alerts.length}건`;
+
+      if (alerts.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-4 text-center">현재 임박하거나 기한이 지난 촉진 알림이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = alerts.map(a => {
+        const isOver = a.dday < 0;
+        const badgeCls = isOver ? 'bg-rose-600 text-white' : (a.dday <= 7 ? 'bg-amber-500 text-white' : 'bg-indigo-100 text-indigo-700');
+        const dText = a.dday < 0 ? `D+${Math.abs(a.dday)}` : (a.dday === 0 ? 'D-Day' : `D-${a.dday}`);
+        const typeBadge = a.isOver1Y
+          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">1년 이상</span>`
+          : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">1년 미만</span>`;
+        const meta = [a.worker.team, a.worker.part, a.worker.rank].filter(Boolean).join(' · ');
+
+        return `
+          <button type="button" data-alert-worker="${a.worker.id}" class="text-left p-3.5 rounded-xl border ${isOver ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200 bg-white'} hover:border-indigo-400 hover:shadow-sm transition-all flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="text-sm font-bold text-slate-900 truncate">${a.worker.name}</span>
+                ${typeBadge}
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">${meta}</p>
+              <p class="text-xs text-slate-700 mt-1">${a.group} <strong>${a.step}</strong> (~${formatDate(a.targetDate)})</p>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-xs font-bold shrink-0 ${badgeCls}">${dText}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-alert-worker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedWorkerId = btn.dataset.alertWorker;
+          saveState({ skipSync: true });
+          renderAll();
+          switchTab('detail');
+        });
+      });
+    }
+
+    // ---------- 탭 1 근로자 목록 ----------
+    function renderWorkerList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tbody = document.getElementById('workerTableBody');
+
+      const filtered = state.workers.filter(w => {
+        if (currentFilter !== 'all' && w.status !== currentFilter) return false;
+        if (q && !`${w.name} ${w.team} ${w.part} ${w.rank}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-500">조건에 맞는 근로자가 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(w => {
+        const calc = calculateWorker(w, state.baseDate);
+        const st = getStatusBadgeInfo(w.status);
+        const typeBadge = calc.isOver1Year
+          ? `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">1년 이상</span>`
+          : `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">1년 미만</span>`;
+
+        let nextPromo = '';
+        if (w.status === 'resigned') {
+          nextPromo = `<span class="text-[11px] font-semibold text-rose-600">촉진 종료</span>`;
+        } else if (calc.isOver1Year) {
+          if (calc.annual.autoExempt || w.promo.annualExemptCheck) {
+            nextPromo = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">당해 소진 완료</span>`;
+          } else if (w.promo.annualDone2) {
+            nextPromo = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">${calc.annual.year}년 2차 완료</span>`;
+          } else if (w.promo.annualDone1) {
+            nextPromo = `<span class="text-[11px] text-slate-700">2차: ~${formatDate(calc.annual.end2)}</span>`;
+          } else {
+            nextPromo = `<span class="text-[11px] text-slate-700">1차: ${formatDate(calc.annual.start1)}</span>`;
+          }
+        } else {
+          if (calc.g1.autoExempt || w.promo.g1ExemptCheck) {
+            nextPromo = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">초기 사전소진</span>`;
+          } else if (w.promo.g1Done2) {
+            nextPromo = `<span class="text-[11px] text-slate-700">추가 1차: ${formatDate(calc.g2.start1)}</span>`;
+          } else if (w.promo.g1Done1) {
+            nextPromo = `<span class="text-[11px] text-slate-700">초기 2차: ~${formatDate(calc.g1.end2)}</span>`;
+          } else {
+            nextPromo = `<span class="text-[11px] text-slate-700">초기 1차: ${formatDate(calc.g1.start1)}</span>`;
+          }
         }
 
-        // 1년 미만 근로자: 초기분 (1~9개월차)
-        const g1Exempt = w.promo.g1ExemptCheck || calc.g1.autoExempt;
-<!-- ... existing code ... -->
-        let promoText = '';
-        if (w.status === 'resigned') {
-          promoText = `<span class="text-[11px] font-semibold text-rose-600">촉진 종료</span>`;
-        } else if (calc.isOneYearOrMore) {
-          if (w.promo.annualDone2) {
-            promoText = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${calc.annual.year}년 2차 완료</span>`;
-          } else if (w.promo.annualDone1) {
-            promoText = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">${calc.annual.year}년 1차 완료</span>`;
-          } else {
-            promoText = `<span class="text-[11px] font-medium text-indigo-700">당해연도 1차: ${formatDate(calc.annual.start1)}</span>`;
-          }
-        } else if (calc.g1.autoExempt || w.promo.g1ExemptCheck) {
-          promoText = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">초기 사전소진</span>`;
-<!-- ... existing code ... -->
         return `
           <tr class="hover:bg-indigo-50/30 transition-colors cursor-pointer" data-row-worker="${w.id}">
-            <td class="py-3 px-4 font-bold text-slate-900">
-              <span>${w.name}</span>
-              ${calc.isOneYearOrMore ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">1년 이상</span>` : ''}
+            <td class="py-3 px-4 font-bold text-slate-900">${w.name}</td>
+            <td class="py-3 px-3 text-xs text-slate-700">${w.team}</td>
+            <td class="py-3 px-3 text-xs text-slate-500">${w.part || '-'}</td>
+            <td class="py-3 px-3 text-xs text-slate-700">${w.rank}</td>
+            <td class="py-3 px-3 text-xs tabular-nums text-slate-600">${w.hireDate}</td>
+            <td class="py-3 px-3">${typeBadge}</td>
+            <td class="py-3 px-3">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${st.cls}">${st.label}</span>
             </td>
-            <td class="py-3 px-3 text-xs text-slate-600">${w.dept} / ${w.rank}</td>
-<!-- ... existing code ... -->
+            <td class="py-3 px-3 text-xs tabular-nums">${nextPromo}</td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" class="text-xs font-semibold text-indigo-600 hover:underline">상세 →</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-row-worker]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedWorkerId = tr.dataset.rowWorker;
+          saveState({ skipSync: true });
+          renderAll();
+          switchTab('detail');
+        });
+      });
+    }
+
+    // ---------- 탭 2 상세 화면 ----------
+    function renderDetail() {
+      const worker = state.workers.find(w => w.id === state.selectedWorkerId) || state.workers[0];
+      if (!worker) return;
+      state.selectedWorkerId = worker.id;
+
+      const calc = calculateWorker(worker, state.baseDate);
+      const st = getStatusBadgeInfo(worker.status);
+
+      document.getElementById('detailName').textContent = worker.name;
+      const tb = document.getElementById('detailTenureTypeBadge');
+      tb.textContent = calc.isOver1Year ? '1년 이상 (당해연도 연차 촉진)' : '1년 미만 (월차 촉진)';
+      tb.className = calc.isOver1Year
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
+
       const sb = document.getElementById('detailStatusBadge');
       sb.textContent = st.label;
       sb.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full ${st.cls}`;
-      const yearNotice = calc.isOneYearOrMore ? ' · 1년 이상 근로자 (당해연도 연차 촉진 적용)' : '';
-      document.getElementById('detailMeta').textContent = `${worker.dept} · ${worker.rank} · 입사일 ${worker.hireDate}${yearNotice}`;
+
+      const metaStr = [worker.team, worker.part, worker.rank].filter(Boolean).join(' · ');
+      document.getElementById('detailMeta').textContent = `${metaStr} · 입사일 ${worker.hireDate}`;
 
       const sel = document.getElementById('detailWorkerSelect');
-<!-- ... existing code ... -->
+      sel.innerHTML = state.workers.map(w => `<option value="${w.id}" ${w.id === worker.id ? 'selected' : ''}>${w.name} (${w.team}${w.part ? '/' + w.part : ''}/${w.rank})</option>`).join('');
+
+      document.getElementById('editHireDate').value = worker.hireDate;
+      document.getElementById('editStatus').value = worker.status;
+      document.getElementById('detailBaseDate').value = state.baseDate;
+
+      renderEditableDropdown('editTeamDropdownMount', '팀', 'teams', worker.team, { allowEmpty: false }, (val) => {
+        worker.team = val; saveState(); renderAll();
+      });
+      renderEditableDropdown('editPartDropdownMount', '파트', 'parts', worker.part, { allowEmpty: true }, (val) => {
+        worker.part = val; saveState(); renderAll();
+      });
+      renderEditableDropdown('editRankDropdownMount', '직급', 'ranks', worker.rank, { allowEmpty: false }, (val) => {
+        worker.rank = val; saveState(); renderAll();
+      });
+
+      document.getElementById('resignedFields').classList.toggle('hidden', worker.status !== 'resigned');
+      document.getElementById('leaveFields').classList.toggle('hidden', worker.status !== 'leave');
+      document.getElementById('promoResignedBanner').classList.toggle('hidden', worker.status !== 'resigned');
+      document.getElementById('editResignDate').value = worker.resignDate || '';
+      document.getElementById('editLeaveStart').value = worker.leaveStart || '';
+      document.getElementById('editLeaveEnd').value = worker.leaveEnd || '';
+      document.getElementById('editLeaveDeemed').checked = worker.leaveDeemed !== false;
+
+      // 근속 요약 카드
+      document.getElementById('cardTenureMain').textContent = `${calc.completedMonths}개월 ${calc.remainingDaysInMonth}일`;
+      document.getElementById('cardTenureSub').textContent = `총 ${calc.totalElapsedDays.toLocaleString()}일 경과`;
+
+      // 1년 미만 / 1년 이상 섹션 분기
+      document.getElementById('under1yDetailSection').classList.toggle('hidden', calc.isOver1Year);
+      document.getElementById('over1yDetailSection').classList.toggle('hidden', !calc.isOver1Year);
+
       const pBadge = document.getElementById('cardPromoBadge');
       const pSub = document.getElementById('cardPromoSub');
-      if (worker.status === 'resigned') {
-        pBadge.textContent = '퇴사 (촉진 종료)';
-        pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
-        pSub.textContent = '미사용 연차 수당 정산 대상';
-      } else if (calc.isOneYearOrMore) {
-        if (worker.promo.annualDone2) {
-          pBadge.textContent = `${calc.annual.year}년 2차 완료`;
-          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700';
-          pSub.textContent = '당해연도 촉진 절차 완료';
+
+      if (calc.isOver1Year) {
+        // ---- 1년 이상 근로자 요약 카드 & UI ----
+        document.getElementById('cardAccruedLabel').textContent = `${calc.annual.year}년 부여 연차`;
+        document.getElementById('cardAccruedMain').textContent = fmtDays(calc.annual.granted);
+        document.getElementById('cardRemainingBadge').textContent = `잔여 ${fmtDays(calc.annual.remain)}`;
+        document.getElementById('cardAccruedSub').textContent = `사용 ${fmtDays(calc.annual.used)}`;
+
+        document.getElementById('cardExpiryLabel').textContent = `${calc.annual.year}년 연차 만료일`;
+        document.getElementById('cardExpiryMain').textContent = formatDate(calc.annual.yearEnd);
+        document.getElementById('cardExpiryDday').textContent = calc.annual.ddayToYearEnd >= 0 ? `만료까지 D-${calc.annual.ddayToYearEnd}` : `만료 후 D+${Math.abs(calc.annual.ddayToYearEnd)}`;
+
+        if (worker.status === 'resigned') {
+          pBadge.textContent = '퇴사 (촉진 종료)';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+          pSub.textContent = '미사용 연차 수당 정산 대상';
+        } else if (calc.annual.autoExempt || worker.promo.annualExemptCheck) {
+          pBadge.textContent = '전량 소진 (불필요)';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+          pSub.textContent = `${calc.annual.year}년 연차 촉진 불필요`;
+        } else if (worker.promo.annualDone2) {
+          pBadge.textContent = '2차 통보 완료';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-700';
+          pSub.textContent = `완료일: ${worker.promo.annualDone2Date}`;
         } else if (worker.promo.annualDone1) {
-          pBadge.textContent = `${calc.annual.year}년 1차 완료`;
+          pBadge.textContent = '1차 통보 완료';
           pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700';
-          pSub.textContent = `2차 통보 기한: ~${formatDate(calc.annual.end2)}`;
+          pSub.textContent = `2차 기한: ~${formatDate(calc.annual.end2)}`;
         } else {
           pBadge.textContent = '당해연도 촉진 대상';
-          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700';
-          pSub.textContent = `1차 촉진: ${formatDate(calc.annual.start1)} ~ ${formatDate(calc.annual.end1)}`;
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
+          pSub.textContent = `1차: ${formatDate(calc.annual.start1)} ~ ${formatDate(calc.annual.end1)}`;
         }
-      } else if ((calc.g1.autoExempt || worker.promo.g1ExemptCheck) && (calc.g2.autoExempt || worker.promo.g2ExemptCheck)) {
-<!-- ... existing code ... -->
-      // 촉진 타임라인 카드 렌더링 (1년 이상 vs 1년 미만 분기)
-      document.getElementById('promoResignedBanner').classList.toggle('hidden', worker.status !== 'resigned');
-      const annualCard = document.getElementById('promoAnnualCard');
-      const card1 = document.getElementById('promoCard1');
-      const card2 = document.getElementById('promoCard2');
 
-      if (calc.isOneYearOrMore) {
-        annualCard.classList.remove('hidden');
-        card1.classList.add('hidden');
-        card2.classList.add('hidden');
+        // 당해연도 관리 영역 렌더링
+        document.getElementById('over1yYearTitle').textContent = calc.annual.year;
+        document.getElementById('annualGrantedInput').value = calc.annual.granted;
+        document.getElementById('annualUsedInput').value = calc.annual.used;
+        document.getElementById('annualRemainDisplay').textContent = fmtDays(calc.annual.remain);
+        document.getElementById('annualBalanceText').textContent = `부여 ${fmtDays(calc.annual.granted)} · 사용 ${fmtDays(calc.annual.used)} · 잔여 ${fmtDays(calc.annual.remain)}`;
 
-        document.getElementById('annualPromoTitle').textContent = `${calc.annual.year}년 당해연도 연차 사용 촉진 일정`;
         const aBadge = document.getElementById('annualPromoBadge');
-        if (worker.status === 'resigned') {
-          aBadge.textContent = '촉진 종료';
-          aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 shrink-0';
-        } else if (worker.promo.annualDone2) {
-          aBadge.textContent = '2차 통보 완료';
-          aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 shrink-0';
-        } else if (worker.promo.annualDone1) {
-          aBadge.textContent = '1차 통보 완료';
-          aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 shrink-0';
-        } else {
-          aBadge.textContent = '당해연도 촉진 필요';
-          aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 shrink-0';
-        }
+        const isEx = calc.annual.autoExempt || worker.promo.annualExemptCheck;
+        if (worker.status === 'resigned') { aBadge.textContent = '촉진 종료'; aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700'; }
+        else if (isEx) { aBadge.textContent = '소진 완료 (촉진 불필요)'; aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700'; }
+        else if (worker.promo.annualDone2) { aBadge.textContent = '2차 완료'; aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-700'; }
+        else if (worker.promo.annualDone1) { aBadge.textContent = '1차 완료'; aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700'; }
+        else { aBadge.textContent = '촉진 필요'; aBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700'; }
 
         document.getElementById('annualTimeline').innerHTML = `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
-            <span class="font-semibold text-slate-700">1차 서면 촉진 기간 (소멸 6개월 전)</span>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+            <span class="font-semibold text-slate-700">1차 서면 촉진 (6개월 전)</span>
             <span class="tabular-nums font-bold text-slate-900">${formatDate(calc.annual.start1)} ~ ${formatDate(calc.annual.end1)}</span>
           </div>
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
             <span class="font-semibold text-slate-700">근로자 사용시기 지정 기한</span>
             <span class="tabular-nums font-bold text-slate-900">~ ${formatDate(calc.annual.workerEnd)} (10일 이내)</span>
           </div>
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
-            <span class="font-semibold text-slate-700">2차 서면 통보 기한 (소멸 2개월 전)</span>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+            <span class="font-semibold text-slate-700">2차 서면 통보 (2개월 전)</span>
             <span class="tabular-nums font-bold text-slate-900">~ ${formatDate(calc.annual.end2)} 까지</span>
           </div>
         `;
-
+        document.getElementById('annualExemptCheck').checked = !!worker.promo.annualExemptCheck;
         document.getElementById('annualDone1').checked = !!worker.promo.annualDone1;
         document.getElementById('annualDone1Date').textContent = worker.promo.annualDone1 ? `완료일: ${worker.promo.annualDone1Date}` : '미완료';
         document.getElementById('annualDone2').checked = !!worker.promo.annualDone2;
         document.getElementById('annualDone2Date').textContent = worker.promo.annualDone2 ? `완료일: ${worker.promo.annualDone2Date}` : '미완료';
+
       } else {
-        annualCard.classList.add('hidden');
-        card1.classList.remove('hidden');
-        card2.classList.remove('hidden');
-        renderPromoGroup('g1', worker, calc.g1);
-        renderPromoGroup('g2', worker, calc.g2);
+        // ---- 1년 미만 근로자 요약 카드 & UI ----
+        document.getElementById('cardAccruedLabel').textContent = '누적 발생 (최대 11일)';
+        document.getElementById('cardAccruedMain').textContent = fmtDays(calc.totalAccrued);
+        document.getElementById('cardRemainingBadge').textContent = `잔여 ${fmtDays(calc.totalRemain)}`;
+        document.getElementById('cardAccruedSub').textContent = `사용 ${fmtDays(calc.totalUsed)} · 미발생 ${fmtDays(11 - calc.totalAccrued)}`;
+
+        document.getElementById('cardExpiryLabel').textContent = '1년 만료일 (소멸 예정)';
+        document.getElementById('cardExpiryMain').textContent = formatDate(calc.expiryDate);
+        document.getElementById('cardExpiryDday').textContent = calc.ddayToExpiry > 0 ? `만료까지 D-${calc.ddayToExpiry}` : (calc.ddayToExpiry === 0 ? '오늘 만료(D-Day)' : `만료 후 D+${Math.abs(calc.ddayToExpiry)}`);
+
+        if (worker.status === 'resigned') {
+          pBadge.textContent = '퇴사 (촉진 종료)';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+          pSub.textContent = '미사용 연차 수당 정산 대상';
+        } else if ((calc.g1.autoExempt || worker.promo.g1ExemptCheck) && (calc.g2.autoExempt || worker.promo.g2ExemptCheck)) {
+          pBadge.textContent = '전량 소진 (불필요)';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+          pSub.textContent = '별도 촉진 통보 불필요';
+        } else if (worker.promo.g1Done1) {
+          pBadge.textContent = worker.promo.g1Done2 ? '초기 2차 완료' : '초기 1차 완료';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700';
+          pSub.textContent = `초기 1차: ${formatDate(calc.g1.start1)}`;
+        } else {
+          pBadge.textContent = '진행/대기 중';
+          pBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
+          pSub.textContent = `초기 1차 기한: ~${formatDate(calc.g1.end1)}`;
+        }
+
+        // 월별 스케줄 표
+        const tbody = document.getElementById('scheduleTableBody');
+        tbody.innerHTML = calc.schedule.map(s => {
+          const gBadge = s.group === 'g1'
+            ? `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">초기</span>`
+            : `<span class="inline-block px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[10px] font-semibold">추가</span>`;
+          let stBadge = '';
+          if (s.status === 'accrued') stBadge = `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">발생</span>`;
+          else if (s.status === 'accrued_leave_deemed') stBadge = `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">출근간주</span>`;
+          else if (s.status === 'leave_unpaid') stBadge = `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-semibold">미발생(휴직)</span>`;
+          else if (s.status === 'resigned') stBadge = `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-semibold">퇴사 후</span>`;
+          else stBadge = `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]">예정</span>`;
+
+          const daysOpts = [0, 0.25, 0.5, 0.75, 1].map(v =>
+            `<option value="${v}" ${Number(s.rec.days) === v ? 'selected' : ''}>${v === 0 ? '미사용 (0)' : v + '일'}</option>`
+          ).join('');
+
+          return `
+            <tr class="${s.accrued ? 'bg-white' : 'bg-slate-50/50 text-slate-400'}">
+              <td class="py-2.5 px-3"><div class="font-bold text-slate-900">${s.month}개월차</div><div class="text-[11px] text-slate-500 tabular-nums">${formatDate(s.grantDate)}</div></td>
+              <td class="py-2.5 px-2 space-y-1"><div>${gBadge}</div><div>${stBadge}</div></td>
+              <td class="py-2.5 px-2"><select data-rec-days="${s.month}" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-800">${daysOpts}</select></td>
+              <td class="py-2.5 px-2"><input type="date" data-rec-date="${s.month}" value="${s.rec.date || ''}" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] bg-white text-slate-700 w-32" /></td>
+              <td class="py-2.5 px-3"><input type="text" data-rec-memo="${s.month}" value="${s.rec.memo || ''}" placeholder="사유/메모" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white text-slate-700 w-full min-w-[90px]" /></td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-rec-days]').forEach(el => {
+          el.addEventListener('change', () => {
+            const m = el.dataset.recDays;
+            worker.usageRecords[m] = { ...(worker.usageRecords[m] || {}), days: Number(el.value) };
+            saveState(); renderAll();
+          });
+        });
+        tbody.querySelectorAll('[data-rec-date]').forEach(el => {
+          el.addEventListener('change', () => {
+            const m = el.dataset.recDate;
+            worker.usageRecords[m] = { ...(worker.usageRecords[m] || {}), date: el.value };
+            saveState();
+          });
+        });
+        tbody.querySelectorAll('[data-rec-memo]').forEach(el => {
+          el.addEventListener('input', () => {
+            const m = el.dataset.recMemo;
+            worker.usageRecords[m] = { ...(worker.usageRecords[m] || {}), memo: el.value };
+            saveState();
+          });
+        });
+
+        document.getElementById('tableSummaryFooter').innerHTML = `
+          <span>초기(1~9월차) 잔여: ${fmtDays(calc.g1.remain)} · 추가(10~11월차) 잔여: ${fmtDays(calc.g2.remain)}</span>
+          <span class="text-indigo-700">총 발생 ${fmtDays(calc.totalAccrued)} · 사용 ${fmtDays(calc.totalUsed)} · 잔여 ${fmtDays(calc.totalRemain)}</span>
+        `;
+
+        renderUnder1yPromoGroup('g1', worker, calc.g1);
+        renderUnder1yPromoGroup('g2', worker, calc.g2);
       }
     }
-<!-- ... existing code ... -->
-      let targetLabel = '초기 발생분 (1~9개월차)';
-      let remain = calc.g1.remain;
-      let deadline1 = formatDateKoFull(calc.g1.workerEnd);
-      let deadline2 = formatDateKoFull(calc.g1.end2);
-      let lawSubTitle1 = '근로기준법 제61조 제2항 제1호에 따른 미사용 휴가 사용시기 지정 촉구';
-      let lawSubTitle2 = '근로기준법 제61조 제2항 제2호에 따른 회사의 사용시기 지정 통보';
-      let lawRef1 = '근로기준법 제60조 및 제61조 제2항 제1호';
-      let lawRef2 = '근로기준법 제61조 제2항 제2호';
 
-      if (calc.isOneYearOrMore) {
-        targetLabel = `${calc.annual.year}년 당해연도 연차 (회계연도 1/1~12/31)`;
-        remain = calc.totalRemain;
-        deadline1 = formatDateKoFull(calc.annual.end1);
+    function renderUnder1yPromoGroup(key, worker, g) {
+      document.getElementById(`${key}BalanceText`).textContent = `발생 ${fmtDays(g.accrued)} · 사용 ${fmtDays(g.used)} · 잔여 ${fmtDays(g.remain)}`;
+      const badge = document.getElementById(`${key}Badge`);
+      const isExempt = g.autoExempt || worker.promo[`${key}ExemptCheck`];
+      if (worker.status === 'resigned') { badge.textContent = '촉진 종료'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700'; }
+      else if (isExempt) { badge.textContent = '사전 소진 (불필요)'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700'; }
+      else if (worker.promo[`${key}Done2`]) { badge.textContent = '2차 완료'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700'; }
+      else if (worker.promo[`${key}Done1`]) { badge.textContent = '1차 완료'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700'; }
+      else { badge.textContent = '촉진 필요'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700'; }
+
+      document.getElementById(`${key}Timeline`).innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+          <span class="font-semibold text-slate-700">1차 서면 촉진 기간</span>
+          <span class="tabular-nums font-bold text-slate-900">${formatDate(g.start1)} ~ ${formatDate(g.end1)}</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+          <span class="font-semibold text-slate-700">근로자 사용시기 지정 기한</span>
+          <span class="tabular-nums font-bold text-slate-900">~ ${formatDate(g.workerEnd)} (10일 이내)</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+          <span class="font-semibold text-slate-700">2차 서면 통보 기한</span>
+          <span class="tabular-nums font-bold text-slate-900">~ ${formatDate(g.end2)} 까지</span>
+        </div>
+      `;
+
+      document.getElementById(`${key}ExemptCheck`).checked = !!worker.promo[`${key}ExemptCheck`];
+      document.getElementById(`${key}Done1`).checked = !!worker.promo[`${key}Done1`];
+      document.getElementById(`${key}Done1Date`).textContent = worker.promo[`${key}Done1`] ? `완료일: ${worker.promo[`${key}Done1Date`]}` : '미완료';
+      document.getElementById(`${key}Done2`).checked = !!worker.promo[`${key}Done2`];
+      document.getElementById(`${key}Done2Date`).textContent = worker.promo[`${key}Done2`] ? `완료일: ${worker.promo[`${key}Done2Date`]}` : '미완료';
+    }
+
+    // ---------- 서면 양식 모달 (1년 미만 / 1년 이상 자동 분기) ----------
+    function renderDocModal() {
+      const worker = state.workers.find(w => w.id === state.selectedWorkerId);
+      if (!worker) return;
+      const calc = calculateWorker(worker, state.baseDate);
+      const groupSel = document.getElementById('docGroupSelect');
+      groupSel.classList.toggle('hidden', calc.isOver1Year);
+
+      const todayStr = formatDateKoFull(new Date());
+      const teamPartRank = [worker.team, worker.part, worker.rank].filter(Boolean).join(' / ');
+
+      let lawRef1 = '근로기준법 제61조 제2항 제1호';
+      let lawRef2 = '근로기준법 제61조 제2항 제2호';
+      let targetLabel = '';
+      let remain = 0;
+      let deadline1 = '';
+      let deadline2 = '';
+      let expiryStr = '';
+
+      if (calc.isOver1Year) {
+        lawRef1 = '근로기준법 제61조 제1항 제1호';
+        lawRef2 = '근로기준법 제61조 제1항 제2호';
+        targetLabel = `${calc.annual.year}년 당해연도 연차`;
+        remain = calc.annual.remain;
+        deadline1 = formatDateKoFull(calc.annual.workerEnd);
         deadline2 = formatDateKoFull(calc.annual.end2);
-        lawSubTitle1 = '근로기준법 제61조 제1항에 따른 당해연도 연차유급휴가 사용촉진';
-        lawSubTitle2 = '근로기준법 제61조 제1항에 따른 당해연도 연차유급휴가 사용시기 지정 통보';
-        lawRef1 = '근로기준법 제61조 제1항';
-        lawRef2 = '근로기준법 제61조 제1항';
-      } else if (groupKey === 'g2') {
-        targetLabel = '추가 발생분 (10~11개월차)';
-        remain = calc.g2.remain;
-        deadline1 = formatDateKoFull(calc.g2.workerEnd);
-        deadline2 = formatDateKoFull(calc.g2.end2);
-      } else if (groupKey === 'all') {
-        targetLabel = '전체 (1~11개월차)';
-        remain = calc.totalRemain;
-        deadline1 = formatDateKoFull(calc.g1.workerEnd);
-        deadline2 = formatDateKoFull(calc.g2.end2);
+        expiryStr = formatDate(calc.annual.yearEnd);
+      } else {
+        const groupKey = groupSel.value;
+        expiryStr = formatDate(calc.expiryDate);
+        if (groupKey === 'g2') {
+          targetLabel = '추가 발생분 (10~11개월차)'; remain = calc.g2.remain;
+          deadline1 = formatDateKoFull(calc.g2.workerEnd); deadline2 = formatDateKoFull(calc.g2.end2);
+        } else if (groupKey === 'all') {
+          targetLabel = '전체 (1~11개월차)'; remain = calc.totalRemain;
+          deadline1 = formatDateKoFull(calc.g1.workerEnd); deadline2 = formatDateKoFull(calc.g2.end2);
+        } else {
+          targetLabel = '초기 발생분 (1~9개월차)'; remain = calc.g1.remain;
+          deadline1 = formatDateKoFull(calc.g1.workerEnd); deadline2 = formatDateKoFull(calc.g1.end2);
+        }
       }
 
       const printArea = document.getElementById('printArea');
@@ -234,20 +1746,20 @@
         printArea.innerHTML = `
           <div class="text-center border-b-2 border-slate-900 pb-4 mb-6">
             <h1 class="text-2xl font-bold tracking-tight">연차 유급휴가 사용 촉진 통보서 (1차)</h1>
-            <p class="text-xs text-slate-600 mt-1">${lawSubTitle1}</p>
+            <p class="text-xs text-slate-600 mt-1">${lawRef1}에 따른 미사용 휴가 사용시기 지정 촉구</p>
           </div>
           <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
               <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">부서 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${worker.dept} / ${worker.rank}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">소속 / 직급</th>
+              <td class="border border-slate-400 p-2.5">${teamPartRank}</td>
             </tr>
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5">입 사 일</th>
               <td class="border border-slate-400 p-2.5">${worker.hireDate}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5">1년 만료일</th>
-              <td class="border border-slate-400 p-2.5">${formatDate(calc.expiryDate)}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5">사용 만료일</th>
+              <td class="border border-slate-400 p-2.5">${expiryStr}</td>
             </tr>
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
@@ -257,8 +1769,8 @@
             </tr>
           </table>
           <div class="space-y-4 text-sm leading-7 mb-10">
-            <p>1. 귀하의 노고에 감사드리며, ${lawRef1}에 의거하여 귀하의 미사용 연차 유급휴가 일수를 위와 같이 안내합니다.</p>
-            <p>2. 귀하께서는 본 통보서를 수령한 날로부터 <strong>10일 이내(${deadline1}까지)</strong>에 잔여 연차 <strong>${fmtDays(remain)}</strong>의 사용 시기를 지정하여 별첨 「연차 유급휴가 사용계획서」를 회사에 제출하여 주시기 바랍니다.</p>
+            <p>1. 귀하의 노고에 감사드리며, 근로기준법 제60조 및 ${lawRef1}에 의거하여 귀하의 미사용 연차 유급휴가 일수를 위와 같이 안내합니다.</p>
+            <p>2. 귀하께서는 본 통보서를 수령한 날로부터 <strong>10일 이내(${deadline1}까지)</strong>에 잔여 연차 <strong>${fmtDays(remain)}</strong>의 사용 시기를 지정하여 별첨 「연차 유급휴가 사용계획서」를 제출하여 주시기 바랍니다.</p>
             <p>3. 만약 기한 내 사용 시기를 지정하여 통보하지 않을 경우, 관련 법령에 따라 회사가 임의로 사용 시기를 지정하여 통보하게 되며, 이후에도 미사용 시 금전적 보상 의무가 면제됨을 알려드립니다.</p>
           </div>
           <div class="text-right space-y-6 mt-12">
@@ -273,14 +1785,14 @@
         printArea.innerHTML = `
           <div class="text-center border-b-2 border-slate-900 pb-4 mb-6">
             <h1 class="text-2xl font-bold tracking-tight">미사용 연차 유급휴가 사용시기 지정 통보서 (2차)</h1>
-            <p class="text-xs text-slate-600 mt-1">${lawSubTitle2}</p>
+            <p class="text-xs text-slate-600 mt-1">${lawRef2}에 따른 회사의 사용시기 지정 통보</p>
           </div>
           <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
               <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
-              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">부서 / 직급</th>
-              <td class="border border-slate-400 p-2.5">${worker.dept} / ${worker.rank}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">소속 / 직급</th>
+              <td class="border border-slate-400 p-2.5">${teamPartRank}</td>
             </tr>
             <tr>
               <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
@@ -290,17 +1802,442 @@
             </tr>
           </table>
           <p class="text-sm leading-7 mb-4">1차 사용 촉진 통보에도 불구하고 지정 기한 내 사용 시기를 통보하지 않아, ${lawRef2}에 따라 회사가 귀하의 잔여 연차 사용 시기를 아래와 같이 지정하여 서면 통보합니다. (통보 기한: ${deadline2}까지)</p>
-<!-- ... existing code ... -->
-    // 촉진 완료 / 사전소진 체크박스
-    ['1', '2'].forEach(step => {
-      document.getElementById(`annualDone${step}`).addEventListener('change', (e) => {
-        const w = state.workers.find(x => x.id === state.selectedWorkerId);
-        if (!w) return;
-        w.promo[`annualDone${step}`] = e.target.checked;
-        w.promo[`annualDone${step}Date`] = e.target.checked ? formatDate(new Date()) : '';
-        saveState(); renderAll();
+          <table class="w-full border-collapse border border-slate-400 text-xs mb-8">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-400 p-2 w-16">번호</th>
+                <th class="border border-slate-400 p-2">회사 지정 연차 사용일</th>
+                <th class="border border-slate-400 p-2 w-24">일수</th>
+                <th class="border border-slate-400 p-2">비고</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${Array.from({ length: Math.max(1, Math.min(15, Math.ceil(remain))) }).map((_, i) => `
+                <tr>
+                  <td class="border border-slate-400 p-2.5 text-center">${i + 1}</td>
+                  <td class="border border-slate-400 p-2.5 text-slate-400">202&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일</td>
+                  <td class="border border-slate-400 p-2.5 text-center">1일</td>
+                  <td class="border border-slate-400 p-2.5"></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="text-right space-y-6 mt-10">
+            <p class="font-semibold">통보일자: ${todayStr}</p>
+            <p class="text-base font-bold">주식회사 ○○○ 대표이사 (직인)</p>
+            <div class="pt-6 border-t border-slate-300 text-left text-xs text-slate-600">
+              위 통보서를 정히 수령하였습니다. &nbsp;&nbsp;&nbsp;&nbsp; 수령인: ${worker.name} (서명/인) &nbsp;&nbsp;&nbsp;&nbsp; 수령일: 202&nbsp;&nbsp;년 &nbsp;&nbsp;월 &nbsp;&nbsp;일
+            </div>
+          </div>
+        `;
+      } else {
+        printArea.innerHTML = `
+          <div class="text-center border-b-2 border-slate-900 pb-4 mb-6">
+            <h1 class="text-2xl font-bold tracking-tight">연차 유급휴가 사용계획서</h1>
+            <p class="text-xs text-slate-600 mt-1">근로자 제출용 · 미사용 휴가 사용 시기 지정 (${targetLabel})</p>
+          </div>
+          <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
+            <tr>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">성 명</th>
+              <td class="border border-slate-400 p-2.5 font-semibold">${worker.name}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5 w-28">소속 / 직급</th>
+              <td class="border border-slate-400 p-2.5">${teamPartRank}</td>
+            </tr>
+            <tr>
+              <th class="border border-slate-400 bg-slate-100 p-2.5">대상 구분</th>
+              <td class="border border-slate-400 p-2.5">${targetLabel}</td>
+              <th class="border border-slate-400 bg-slate-100 p-2.5">잔여(계획) 일수</th>
+              <td class="border border-slate-400 p-2.5 font-bold text-indigo-700">${fmtDays(remain)}</td>
+            </tr>
+          </table>
+          <table class="w-full border-collapse border border-slate-400 text-xs mb-8">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-400 p-2 w-14">번호</th>
+                <th class="border border-slate-400 p-2 w-40">사용 계획일</th>
+                <th class="border border-slate-400 p-2 w-24">일수</th>
+                <th class="border border-slate-400 p-2">사유 / 비고</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${Array.from({ length: Math.max(1, Math.min(15, Math.ceil(remain))) }).map((_, i) => `
+                <tr>
+                  <td class="border border-slate-400 p-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-400 p-1"><input type="date" class="w-full p-1 text-xs focus:outline-none" /></td>
+                  <td class="border border-slate-400 p-1"><input type="text" value="1일" class="w-full p-1 text-center text-xs focus:outline-none" /></td>
+                  <td class="border border-slate-400 p-1"><input type="text" placeholder="개인사유 등" class="w-full p-1 text-xs focus:outline-none" /></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="text-right space-y-6 mt-10">
+            <p class="text-sm">위와 같이 연차 유급휴가 사용 계획을 제출합니다.</p>
+            <p class="font-semibold">작성일자: ${todayStr}</p>
+            <p class="text-base font-bold">제출인: ${worker.name} &nbsp;(서명/인)</p>
+          </div>
+        `;
+      }
+    }
+
+    // ---------- 일괄 등록 파싱 ----------
+    function parseBulkText(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach(line => {
+        const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+        const c = cols.map(v => v.trim().replace(/^"|"$/g, ''));
+        if (!c[0] || c[0] === '이름') return; // 헤더 제외
+
+        const rawStatus = c[5] || '재직';
+        let status = 'active';
+        if (rawStatus.includes('퇴사')) status = 'resigned';
+        else if (rawStatus.includes('휴직')) status = 'leave';
+
+        const hireDateObj = parseDate(c[4]);
+        const validHire = hireDateObj ? formatDate(hireDateObj) : '';
+        const leaveDeemed = !c[9] || ['Y', 'y', '예', '출근간주', 'true', '1'].includes(c[9]);
+
+        parsed.push({
+          name: c[0],
+          team: c[1] || state.teams[0] || '인사팀',
+          part: c[2] || '',
+          rank: c[3] || state.ranks[0] || '사원',
+          hireDate: validHire,
+          status,
+          resignDate: c[6] && parseDate(c[6]) ? formatDate(parseDate(c[6])) : '',
+          leaveStart: c[7] && parseDate(c[7]) ? formatDate(parseDate(c[7])) : '',
+          leaveEnd: c[8] && parseDate(c[8]) ? formatDate(parseDate(c[8])) : '',
+          leaveDeemed,
+          valid: Boolean(c[0] && validHire),
+        });
+      });
+      return parsed;
+    }
+
+    function renderBulkPreview() {
+      const raw = document.getElementById('bulkPasteArea').value;
+      bulkParsedRows = parseBulkText(raw);
+      const validCount = bulkParsedRows.filter(r => r.valid).length;
+      document.getElementById('bulkPreviewCount').textContent = `미리보기: 총 ${bulkParsedRows.length}건 (등록 가능 ${validCount}건)`;
+      const tbody = document.getElementById('bulkPreviewBody');
+      if (bulkParsedRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">엑셀에서 복사해 붙여넣거나 CSV 파일을 업로드하세요.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = bulkParsedRows.map(r => `
+        <tr class="${r.valid ? '' : 'bg-rose-50 text-rose-700'}">
+          <td class="p-2 font-semibold">${r.name}</td>
+          <td class="p-2">${r.team}</td>
+          <td class="p-2 text-slate-500">${r.part || '-'}</td>
+          <td class="p-2">${r.rank}</td>
+          <td class="p-2 tabular-nums">${r.hireDate || '날짜 오류'}</td>
+          <td class="p-2">${getStatusBadgeInfo(r.status).label}</td>
+          <td class="p-2">${r.valid ? '정상' : '입사일 확인 필요'}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ---------- CSV 양식 다운로드 & 전체 CSV 내보내기 ----------
+    function downloadCsvTemplate() {
+      const header = '이름,팀,파트,직급,입사일,재직상태,퇴사일,휴직시작일,복직예정일,출근간주여부';
+      const sample1 = '홍길동,개발팀,프론트엔드파트,사원,2026-05-01,재직 중,,,,Y';
+      const sample2 = '김철수,영업팀,,대리,2024-03-02,재직 중,,,,Y';
+      const csv = '\uFEFF' + [header, sample1, sample2].join('\r\n');
+      triggerDownload(csv, '근로자_일괄등록_양식.csv', 'text/csv;charset=utf-8;');
+      showToast('CSV 양식이 다운로드되었습니다.');
+    }
+
+    function exportCsv() {
+      const headers = ['이름', '팀', '파트', '직급', '입사일', '구분', '상태', '퇴사일', '발생일수', '사용일수', '잔여일수'];
+      const rows = state.workers.map(w => {
+        const calc = calculateWorker(w, state.baseDate);
+        const typeText = calc.isOver1Year ? '1년 이상' : '1년 미만';
+        const accrued = calc.isOver1Year ? calc.annual.granted : calc.totalAccrued;
+        const used = calc.isOver1Year ? calc.annual.used : calc.totalUsed;
+        const remain = calc.isOver1Year ? calc.annual.remain : calc.totalRemain;
+        return [w.name, w.team, w.part || '', w.rank, w.hireDate, typeText, getStatusBadgeInfo(w.status).label, w.resignDate || '', accrued, used, remain]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      triggerDownload(csv, `연차촉진관리_${state.baseDate}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV 파일이 다운로드되었습니다.');
+    }
+
+    function exportJson() {
+      triggerDownload(JSON.stringify(state, null, 2), `연차관리_백업_${state.baseDate}.json`, 'application/json');
+      showToast('JSON 백업 파일이 저장되었습니다.');
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function copySummary() {
+      const w = state.workers.find(x => x.id === state.selectedWorkerId);
+      if (!w) return;
+      const calc = calculateWorker(w, state.baseDate);
+      const meta = [w.team, w.part, w.rank].filter(Boolean).join(' / ');
+      let text = '';
+      if (calc.isOver1Year) {
+        text = `[1년 이상 당해연도 연차·촉진 요약]
+대상자: ${w.name} (${meta}) · 상태: ${getStatusBadgeInfo(w.status).label}
+입사일: ${w.hireDate} / 기준일: ${state.baseDate}
+${calc.annual.year}년 부여: ${fmtDays(calc.annual.granted)} / 사용: ${fmtDays(calc.annual.used)} / 잔여: ${fmtDays(calc.annual.remain)}
+1차 촉진: ${formatDate(calc.annual.start1)} ~ ${formatDate(calc.annual.end1)} / 2차 통보: ~${formatDate(calc.annual.end2)}`;
+      } else {
+        text = `[1년 미만 월차·촉진 요약]
+대상자: ${w.name} (${meta}) · 상태: ${getStatusBadgeInfo(w.status).label}
+입사일: ${w.hireDate} / 기준일: ${state.baseDate} / 만료일: ${formatDate(calc.expiryDate)}
+발생: ${fmtDays(calc.totalAccrued)} / 사용: ${fmtDays(calc.totalUsed)} / 잔여: ${fmtDays(calc.totalRemain)}
+초기(1~9월): 1차 ${formatDate(calc.g1.start1)}~${formatDate(calc.g1.end1)} / 2차 ~${formatDate(calc.g1.end2)}
+추가(10~11월): 1차 ${formatDate(calc.g2.start1)}~${formatDate(calc.g2.end1)} / 2차 ~${formatDate(calc.g2.end2)}`;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('요약이 클립보드에 복사되었습니다.'); }
+      catch { showToast('복사에 실패했습니다.'); }
+      finally { document.body.removeChild(ta); }
+    }
+
+    function renderAll() {
+      document.getElementById('globalBaseDate').value = state.baseDate;
+      renderEditableDropdown('newTeamDropdownMount', '팀', 'teams', newTeamValue, { allowEmpty: false }, (v) => { newTeamValue = v; renderAll(); });
+      renderEditableDropdown('newPartDropdownMount', '파트', 'parts', newPartValue, { allowEmpty: true }, (v) => { newPartValue = v; renderAll(); });
+      renderEditableDropdown('newRankDropdownMount', '직급', 'ranks', newRankValue, { allowEmpty: false }, (v) => { newRankValue = v; renderAll(); });
+      renderAlertWidget();
+      renderWorkerList();
+      renderDetail();
+    }
+
+    // ---------- 이벤트 바인딩 ----------
+    document.getElementById('tabBtnList').addEventListener('click', () => switchTab('list'));
+    document.getElementById('tabBtnDetail').addEventListener('click', () => switchTab('detail'));
+    document.getElementById('btnBackToList').addEventListener('click', () => switchTab('list'));
+    document.getElementById('btnCopySummary').addEventListener('click', copySummary);
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+    document.getElementById('btnExportJson').addEventListener('click', exportJson);
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = normalizeState(JSON.parse(reader.result));
+          saveState(); renderAll();
+          showToast('JSON 백업이 복원되었습니다.');
+        } catch { showToast('올바른 JSON 백업 파일이 아닙니다.'); }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('globalBaseDate').addEventListener('change', (e) => { state.baseDate = e.target.value; saveState(); renderAll(); });
+    document.getElementById('detailBaseDate').addEventListener('change', (e) => { state.baseDate = e.target.value; saveState(); renderAll(); });
+    document.getElementById('searchInput').addEventListener('input', renderWorkerList);
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = b === btn
+            ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+            : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        renderWorkerList();
       });
     });
 
-    ['g1', 'g2'].forEach(k => {
-<!-- ... existing code ... -->
+    document.getElementById('addWorkerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newName').value.trim();
+      const hireDate = document.getElementById('newHireDate').value;
+      const status = document.getElementById('newStatus').value;
+      if (!name || !hireDate) return;
+      const id = 'w_' + Date.now();
+      state.workers.unshift({
+        id, name, team: newTeamValue || state.teams[0], part: newPartValue || '', rank: newRankValue || state.ranks[0],
+        hireDate, status, resignDate: '', leaveStart: '', leaveEnd: '', leaveDeemed: true,
+        usageRecords: {}, annualLeave: { granted: 15, used: 0 },
+        promo: { g1Done1: false, g1Done1Date: '', g1Done2: false, g1Done2Date: '', g1ExemptCheck: false, g2Done1: false, g2Done1Date: '', g2Done2: false, g2Done2Date: '', g2ExemptCheck: false, annualDone1: false, annualDone1Date: '', annualDone2: false, annualDone2Date: '', annualExemptCheck: false },
+      });
+      state.selectedWorkerId = id;
+      document.getElementById('newName').value = '';
+      saveState(); renderAll();
+      showToast(`${name}님이 등록되었습니다.`);
+    });
+
+    // 상세 탭 편집
+    document.getElementById('detailWorkerSelect').addEventListener('change', (e) => {
+      state.selectedWorkerId = e.target.value; saveState({ skipSync: true }); renderDetail();
+    });
+    ['editHireDate', 'editStatus', 'editResignDate', 'editLeaveStart', 'editLeaveEnd'].forEach(id => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+        const map = { editHireDate: 'hireDate', editStatus: 'status', editResignDate: 'resignDate', editLeaveStart: 'leaveStart', editLeaveEnd: 'leaveEnd' };
+        w[map[id]] = e.target.value; saveState(); renderAll();
+      });
+    });
+    document.getElementById('editLeaveDeemed').addEventListener('change', (e) => {
+      const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+      w.leaveDeemed = e.target.checked; saveState(); renderAll();
+    });
+    document.getElementById('btnDeleteCurrent').addEventListener('click', () => {
+      if (state.workers.length <= 1) { showToast('최소 1명의 근로자가 있어야 합니다.'); return; }
+      const idx = state.workers.findIndex(x => x.id === state.selectedWorkerId); if (idx === -1) return;
+      const name = state.workers[idx].name;
+      state.workers.splice(idx, 1);
+      state.selectedWorkerId = state.workers[0].id;
+      saveState(); renderAll(); switchTab('list');
+      showToast(`${name}님이 삭제되었습니다.`);
+    });
+
+    // 1년 미만 일괄 사용 / 초기화
+    document.getElementById('btnUseAllAccrued').addEventListener('click', () => {
+      const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+      const calc = calculateWorker(w, state.baseDate);
+      calc.schedule.forEach(s => { if (s.accrued) w.usageRecords[s.month] = { ...(w.usageRecords[s.month] || {}), days: 1 }; });
+      saveState(); renderAll(); showToast('발생한 월차를 전량 사용 처리했습니다.');
+    });
+    document.getElementById('btnClearAllUsage').addEventListener('click', () => {
+      const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+      w.usageRecords = {}; saveState(); renderAll(); showToast('사용 기록이 초기화되었습니다.');
+    });
+
+    // 1년 이상 당해연도 연차 부여/사용 입력
+    document.getElementById('annualGrantedInput').addEventListener('input', (e) => {
+      const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+      w.annualLeave.granted = Math.max(0, Number(e.target.value) || 0);
+      saveState(); renderDetail(); renderWorkerList(); renderAlertWidget();
+    });
+    document.getElementById('annualUsedInput').addEventListener('input', (e) => {
+      const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+      w.annualLeave.used = Math.max(0, Number(e.target.value) || 0);
+      saveState(); renderDetail(); renderWorkerList(); renderAlertWidget();
+    });
+
+    // 촉진 완료 / 사전소진 체크박스 (1년 미만 + 1년 이상)
+    ['g1', 'g2', 'annual'].forEach(k => {
+      document.getElementById(`${k}ExemptCheck`).addEventListener('change', (e) => {
+        const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+        w.promo[`${k}ExemptCheck`] = e.target.checked; saveState(); renderAll();
+      });
+      ['1', '2'].forEach(step => {
+        document.getElementById(`${k}Done${step}`).addEventListener('change', (e) => {
+          const w = state.workers.find(x => x.id === state.selectedWorkerId); if (!w) return;
+          w.promo[`${k}Done${step}`] = e.target.checked;
+          w.promo[`${k}Done${step}Date`] = e.target.checked ? formatDate(new Date()) : '';
+          saveState(); renderAll();
+        });
+      });
+    });
+
+    // Google Sheets 동기화 모달 이벤트
+    document.getElementById('btnOpenSyncModal').addEventListener('click', () => {
+      document.getElementById('gasUrlInput').value = getGasUrl();
+      document.getElementById('autoSyncToggle').checked = isAutoSyncEnabled();
+      document.getElementById('syncModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseSyncModal').addEventListener('click', () => {
+      document.getElementById('syncModal').classList.add('hidden');
+    });
+    document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      if (!url) { showToast('URL을 입력해 주세요.'); return; }
+      localStorage.setItem(GAS_URL_KEY, url);
+      setSyncStatus('idle', '연결됨(대기)');
+      showToast('Apps Script URL이 저장되었습니다.');
+    });
+    document.getElementById('autoSyncToggle').addEventListener('change', (e) => {
+      localStorage.setItem(AUTO_SYNC_KEY, String(e.target.checked));
+      showToast(e.target.checked ? '자동 동기화가 켜졌습니다.' : '자동 동기화가 꺼졌습니다.');
+    });
+    document.getElementById('btnSyncPull').addEventListener('click', () => pullFromGoogleSheet({ silent: false }));
+    document.getElementById('btnSyncPush').addEventListener('click', () => pushToGoogleSheet({ silent: false }));
+    document.getElementById('btnDisconnectGas').addEventListener('click', () => {
+      localStorage.removeItem(GAS_URL_KEY);
+      localStorage.removeItem(AUTO_SYNC_KEY);
+      document.getElementById('gasUrlInput').value = '';
+      document.getElementById('autoSyncToggle').checked = false;
+      setSyncStatus('idle', '연결 안 됨', '-');
+      showToast('구글 시트 연결이 해제되었습니다.');
+    });
+
+    // 일괄 등록 모달 이벤트
+    document.getElementById('btnOpenBulkModal').addEventListener('click', () => {
+      document.getElementById('bulkModal').classList.remove('hidden');
+      renderBulkPreview();
+    });
+    document.getElementById('btnCloseBulkModal').addEventListener('click', () => document.getElementById('bulkModal').classList.add('hidden'));
+    document.getElementById('btnCancelBulk').addEventListener('click', () => document.getElementById('bulkModal').classList.add('hidden'));
+    document.getElementById('btnDownloadBulkTemplate').addEventListener('click', downloadCsvTemplate);
+    document.getElementById('btnParseBulk').addEventListener('click', renderBulkPreview);
+    document.getElementById('bulkPasteArea').addEventListener('input', renderBulkPreview);
+    document.getElementById('inputBulkCsvFile').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('bulkPasteArea').value = reader.result.replace(/^\uFEFF/, '');
+        renderBulkPreview();
+        e.target.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+    document.getElementById('btnConfirmBulk').addEventListener('click', () => {
+      const validRows = bulkParsedRows.filter(r => r.valid);
+      if (validRows.length === 0) { showToast('등록할 유효한 데이터가 없습니다.'); return; }
+      validRows.forEach((r, idx) => {
+        if (r.team && !state.teams.includes(r.team)) state.teams.push(r.team);
+        if (r.part && !state.parts.includes(r.part)) state.parts.push(r.part);
+        if (r.rank && !state.ranks.includes(r.rank)) state.ranks.push(r.rank);
+        state.workers.unshift({
+          id: `w_${Date.now()}_${idx}`,
+          name: r.name, team: r.team, part: r.part, rank: r.rank,
+          hireDate: r.hireDate, status: r.status,
+          resignDate: r.resignDate, leaveStart: r.leaveStart, leaveEnd: r.leaveEnd, leaveDeemed: r.leaveDeemed,
+          usageRecords: {}, annualLeave: { granted: 15, used: 0 },
+          promo: { g1Done1: false, g1Done1Date: '', g1Done2: false, g1Done2Date: '', g1ExemptCheck: false, g2Done1: false, g2Done1Date: '', g2Done2: false, g2Done2Date: '', g2ExemptCheck: false, annualDone1: false, annualDone1Date: '', annualDone2: false, annualDone2Date: '', annualExemptCheck: false },
+        });
+      });
+      document.getElementById('bulkPasteArea').value = '';
+      document.getElementById('bulkModal').classList.add('hidden');
+      saveState(); renderAll();
+      showToast(`${validRows.length}명의 근로자가 일괄 등록되었습니다.`);
+    });
+
+    // 서면 양식 모달 이벤트
+    document.getElementById('btnOpenDocModal').addEventListener('click', () => {
+      document.getElementById('docModal').classList.remove('hidden');
+      renderDocModal();
+    });
+    document.getElementById('btnCloseDocModal').addEventListener('click', () => document.getElementById('docModal').classList.add('hidden'));
+    document.getElementById('docGroupSelect').addEventListener('change', renderDocModal);
+    document.getElementById('btnPrintDoc').addEventListener('click', () => window.print());
+    document.querySelectorAll('.doc-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentDocTab = btn.dataset.docTab;
+        document.querySelectorAll('.doc-tab-btn').forEach(b => {
+          b.className = b === btn
+            ? 'doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+            : 'doc-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        renderDocModal();
+      });
+    });
+
+    // ---------- 초기화 ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('newHireDate').value = state.baseDate;
+      renderAll();
+      if (getGasUrl()) {
+        setSyncStatus('idle', '연결됨(동기화 중)');
+        pullFromGoogleSheet({ silent: true });
+      }
+    });
+  </script>
+</body>
+</html>
